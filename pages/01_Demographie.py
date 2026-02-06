@@ -1,4 +1,3 @@
-import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -7,34 +6,45 @@ import os
 
 st.set_page_config(page_title="Démographie", layout="wide")
 
-# --- FONCTION DE RÉCUPÉRATION (Copie conforme de app.py pour Docker) ---
+# --- FONCTION DE RÉCUPÉRATION (Version Robuste Docker/Local) ---
 @st.cache_data
 def load_data_fallback():
+    # 1. On cherche d'abord dans les variables d'environnement (Hugging Face)
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY")
+    bucket_name = os.environ.get("AWS_BUCKET_NAME")
+    file_path = os.environ.get("AWS_FILE_PATH")
+
+    # 2. Si non trouvé, on cherche dans st.secrets (Local)
+    if not aws_key:
+        try:
+            aws_key = st.secrets["AWS_ACCESS_KEY_ID"]
+            aws_secret = st.secrets["AWS_SECRET_ACCESS_KEY"]
+            bucket_name = st.secrets["AWS_BUCKET_NAME"]
+            file_path = st.secrets["AWS_FILE_PATH"]
+        except Exception:
+            return None # On laisse la logique suivante gérer l'erreur
+
+    # 3. Connexion S3
     try:
-        aws_key = st.secrets.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_ACCESS_KEY_ID")
-        aws_secret = st.secrets.get("AWS_SECRET_ACCESS_KEY") or os.environ.get("AWS_SECRET_ACCESS_KEY")
-        bucket_name = st.secrets.get("AWS_BUCKET_NAME") or os.environ.get("AWS_BUCKET_NAME")
-        file_path = st.secrets.get("AWS_FILE_PATH") or os.environ.get("AWS_FILE_PATH")
-        
         fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
         s3_path = f"s3://{bucket_name}/{file_path}"
-        
         with fs.open(s3_path, mode='rb') as f:
             return pd.read_parquet(f)
     except Exception as e:
-        st.error(f"Erreur de secours S3 : {e}")
+        st.error(f"Erreur de connexion S3 : {e}")
         return None
 
 # --- LOGIQUE DE RÉCUPÉRATION DU DF ---
 if 'df' in st.session_state and st.session_state['df'] is not None:
     df = st.session_state['df']
 else:
-    with st.spinner("Récupération des données depuis S3..."):
+    with st.spinner("🔄 Récupération des données depuis S3..."):
         df = load_data_fallback()
         if df is not None:
             st.session_state['df'] = df
         else:
-            st.error("Impossible de charger les données. Vérifiez vos secrets S3.")
+            st.error("❌ Impossible de charger les données. Vérifiez vos secrets AWS sur Hugging Face.")
             st.stop()
 
 # --- 2. FILTRES SIDEBAR ---
