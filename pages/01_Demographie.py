@@ -2,20 +2,43 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import s3fs
+import os
 
 st.set_page_config(page_title="Démographie", layout="wide")
 
-# On récupère le DataFrame déjà chargé dans la page d'accueil
-if 'df' in st.session_state:
+# --- FONCTION DE RÉCUPÉRATION (Copie conforme de app.py pour Docker) ---
+@st.cache_data
+def load_data_fallback():
+    try:
+        aws_key = st.secrets.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_ACCESS_KEY_ID")
+        aws_secret = st.secrets.get("AWS_SECRET_ACCESS_KEY") or os.environ.get("AWS_SECRET_ACCESS_KEY")
+        bucket_name = st.secrets.get("AWS_BUCKET_NAME") or os.environ.get("AWS_BUCKET_NAME")
+        file_path = st.secrets.get("AWS_FILE_PATH") or os.environ.get("AWS_FILE_PATH")
+        
+        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+        s3_path = f"s3://{bucket_name}/{file_path}"
+        
+        with fs.open(s3_path, mode='rb') as f:
+            return pd.read_parquet(f)
+    except Exception as e:
+        st.error(f"Erreur de secours S3 : {e}")
+        return None
+
+# --- LOGIQUE DE RÉCUPÉRATION DU DF ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
     df = st.session_state['df']
 else:
-    # Au cas où l'utilisateur arrive directement sur cette page sans passer par l'accueil
-    st.warning("Veuillez d'abord charger les données sur la page d'accueil.")
-    st.stop()
+    with st.spinner("Récupération des données depuis S3..."):
+        df = load_data_fallback()
+        if df is not None:
+            st.session_state['df'] = df
+        else:
+            st.error("Impossible de charger les données. Vérifiez vos secrets S3.")
+            st.stop()
 
-# 2. FILTRES SIDEBAR
+# --- 2. FILTRES SIDEBAR ---
 st.sidebar.header("Filtres")
-
 # On récupère tous les départements uniques et on les trie
 dept_options = sorted(df["Code du département de l'établissement"].unique())
 
