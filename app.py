@@ -7,13 +7,13 @@ st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 
 @st.cache_data
 def load_data():
-    # 1. On cherche d'abord dans les variables d'environnement (Docker / Hugging Face)
+
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME")
     file_path = os.environ.get("AWS_FILE_PATH")
 
-    # 2. Si non trouvé (on est en local), on cherche dans st.secrets
+
     if not aws_key:
         try:
             aws_key = st.secrets["AWS_ACCESS_KEY_ID"]
@@ -24,7 +24,7 @@ def load_data():
             st.error("Identifiants AWS introuvables (Environnement et Secrets).")
             st.stop()
 
-    # 3. Connexion S3
+
     try:
         fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
         s3_path = f"s3://{bucket_name}/{file_path}"
