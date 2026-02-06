@@ -1,28 +1,35 @@
 import streamlit as st
 import pandas as pd
 import s3fs
+import os
 
 st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 
 @st.cache_data
 def load_data():
-    fs = s3fs.S3FileSystem(
-        key = st.secrets["AWS_ACCESS_KEY_ID"],
-        secret = st.secrets["AWS_SECRET_ACCESS_KEY"],
-        anon = False
-    )
-    
-    # On récupère le nom du bucket et le chemin depuis les secrets
-    bucket_name = st.secrets["AWS_BUCKET_NAME"]
-    file_path = st.secrets["AWS_FILE_PATH"]
+    # On essaie de récupérer les clés soit dans st.secrets, soit dans l'OS (Docker)
+    try:
+        aws_key = st.secrets.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_ACCESS_KEY_ID")
+        aws_secret = st.secrets.get("AWS_SECRET_ACCESS_KEY") or os.environ.get("AWS_SECRET_ACCESS_KEY")
+        bucket_name = st.secrets.get("AWS_BUCKET_NAME") or os.environ.get("AWS_BUCKET_NAME")
+        file_path = st.secrets.get("AWS_FILE_PATH") or os.environ.get("AWS_FILE_PATH")
+    except Exception:
+        # Fallback pour certains environnements Docker
+        aws_key = os.environ.get("AWS_ACCESS_KEY_ID")
+        aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY")
+        bucket_name = os.environ.get("AWS_BUCKET_NAME")
+        file_path = os.environ.get("AWS_FILE_PATH")
+
+    if not aws_key or not aws_secret:
+        st.error("Les identifiants AWS sont introuvables !")
+        st.stop()
+
+    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
     
     s3_path = f"s3://{bucket_name}/{file_path}"
     
     with fs.open(s3_path, mode='rb') as f:
         df = pd.read_parquet(f)
-        
-    df["Date_fermeture_finale"] = pd.to_datetime(df["Date_fermeture_finale"])
-    return df
 
 # Chargement
 if 'df' not in st.session_state:
