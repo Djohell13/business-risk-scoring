@@ -11,7 +11,7 @@ st.set_page_config(page_title="Formes et Effectifs", layout="wide")
 
 @st.cache_data
 def load_data_fallback():
-    # Priorité Environnement (Docker/HF)
+
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME")
@@ -71,11 +71,11 @@ st.divider()
 
 # 1. Configuration
 mapping = {5499: "SARL", 5710: "SAS"}
-color_map = {"SARL": "#1f77b4", "SAS": "#ff7f0e"} # Couleurs plus "pro"
+color_map = {"SARL": "#1f77b4", "SAS": "#ff7f0e"}
 
 # 2. Préparation des données sur la sélection filtrée
 def get_counts(filter_condition=None):
-    # /!\ ON UTILISE df_selection ICI /!\
+
     base = df_selection[df_selection["Catégorie juridique de l'unité légale"].isin([5499, 5710])]
     
     if filter_condition is not None:
@@ -102,7 +102,7 @@ for i, data in enumerate(data_list, 1):
                 values=data.values, 
                 marker=dict(colors=[color_map[l] for l in data.index]),
                 textinfo='percent+label',
-                hole=0.4, # Transforme en Donut pour plus de modernité
+                hole=0.4,
             ), 
             row=1, col=i
         )
@@ -123,11 +123,11 @@ st.divider()
 # ----- Graph 2 
 
 # 1. Préparation des données
-# On utilise df_selection pour que les filtres de la sidebar (départements) fonctionnent
+
 order = sorted(df_selection["Tranche_effectif_num"].unique())
 
 def get_effectif_counts(filter_condition=None):
-    # Travailler sur la sélection filtrée
+
     base = df_selection.copy()
     if filter_condition is not None:
         base = base[base["fermeture"] == filter_condition]
@@ -160,19 +160,16 @@ colors_scale = px.colors.sequential.Blues_r
 
 for i, data in enumerate(eff_data_list, 1):
     if not data.empty and data.sum() > 0:
-        # --- MODIFICATION ICI : On mappe les index vers les noms lisibles ---
-        # On convertit l'index en string, puis on applique le dictionnaire
-        # .get(x, x) permet de garder la valeur brute si elle n'est pas dans le dictionnaire
+
         labels_lisibles = [tranche_map.get(str(x), f"Tranche {x}") for x in data.index]
         
         fig_eff.add_trace(
             go.Pie(
-                labels=labels_lisibles, # Utilisation des nouveaux labels
+                labels=labels_lisibles,
                 values=data.values, 
                 marker=dict(colors=colors_scale),
                 textinfo='percent',
                 hole=0.4,
-                # On nettoie le hover pour qu'il soit impeccable
                 hovertemplate="<b>%{label}</b><br>Nombre: %{value}<br>Part: %{percent}<extra></extra>"
             ), 
             row=1, col=i
@@ -182,12 +179,12 @@ for i, data in enumerate(eff_data_list, 1):
 fig_eff.update_layout(
     title_text="👥 Analyse par Taille d'Entreprise (Tranches d'effectifs)",
     width=1100,
-    height=550, # Augmenté un peu pour laisser de la place à la légende longue
+    height=550,
     legend_title="Détail des tranches",
     legend=dict(
         orientation="h", 
         yanchor="bottom", 
-        y=-0.3, # On descend la légende un peu plus car les textes sont longs
+        y=-0.3,
         xanchor="center", 
         x=0.5
     )
@@ -216,7 +213,7 @@ df_size_risk["label_effectif"] = df_size_risk["Tranche_effectif_num"].astype(str
 # 2. Visualisation
 fig_risk = px.bar(
     df_size_risk,
-    x="label_effectif", # Utilisation du label lisible
+    x="label_effectif",
     y="taux_fermeture",
     text="taux_fermeture",
     title="⚡ Risque de fermeture par Taille d'Entreprise",
@@ -225,7 +222,6 @@ fig_risk = px.bar(
     color_continuous_scale="Reds"
 )
 
-# Réglage de l'échelle pour éviter que le texte du haut soit coupé
 max_taux = df_size_risk["taux_fermeture"].max() if not df_size_risk.empty else 100
 
 fig_risk.update_traces(
@@ -236,7 +232,7 @@ fig_risk.update_traces(
 
 fig_risk.update_layout(
     xaxis_type='category',
-    yaxis=dict(range=[0, max_taux * 1.2]), # On laisse de la place pour le texte
+    yaxis=dict(range=[0, max_taux * 1.2]),
     width=900,  
     height=700,
     showlegend=False
