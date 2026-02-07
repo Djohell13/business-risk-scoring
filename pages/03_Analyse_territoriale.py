@@ -382,3 +382,71 @@ if not df_final.empty:
 
 else:
     st.warning("⚠️ Données insuffisantes pour la synthèse sur cette sélection.")
+
+st.divider()
+
+# --- SECTION 6 : FOCUS GÉOLOCALISÉ ---
+st.markdown("---")
+st.subheader("🔍 Focus Détaillé par Département")
+
+# 1. Sélection du département via menu déroulant
+
+liste_depts = sorted(df_selection["Code du département de l'établissement"].unique())
+
+col_select, col_empty = st.columns([1, 2])
+with col_select:
+    dep_cible = st.selectbox("Choisir un département pour le détail des points :", options=liste_depts)
+
+if dep_cible:
+    # 2. Calculs des stats comparatives
+    # Taux local
+    df_loc = df[df["Code du département de l'établissement"] == dep_cible]
+    t_local = (df_loc["fermeture"].mean() * 100).round(2)
+    s_local = df_loc[df_loc["fermeture"] == 1]["age_estime"].mean().round(1)
+    
+    # Rappel Moyennes Nationales (pour l'étiquette)
+    moy_nat_taux = (df["fermeture"].mean() * 100).round(2)
+    moy_nat_survie = df[df["fermeture"] == 1]["age_estime"].mean().round(1)
+
+    # 3. Création de la carte Mapbox
+
+    fig_mapbox = px.scatter_mapbox(
+        df_loc,
+        lat="latitude",
+        lon="longitude",
+        color="age_estime",
+        size="Tranche_effectif_num",
+        color_continuous_scale="Viridis",
+        size_max=12,
+        hover_name="Dénomination de l'unité légale",
+        mapbox_style="carto-positron",
+        title=f"Positionnement des Établissements - Dept {dep_cible}",
+        height=700
+    )
+
+# --- 4. ANNOTATION STABLE (Légende intégrée - Corrigée) ---
+    fig_mapbox.update_layout(
+        margin={"r":0,"t":60,"l":0,"b":0},
+        mapbox=dict(zoom=8), 
+        annotations=[dict(
+            x=0.02, y=0.98,
+            xref="paper", yref="paper",
+
+            text=(
+                f"<b>📍 DÉPARTEMENT {dep_cible}</b><br>"
+                f"📉 Risque : <b>{t_local}%</b> <span style='font-size:10px'>(Nat: {moy_nat_taux}%)</span><br>"
+                f"⏳ Survie : <b>{s_local} ans</b> <span style='font-size:10px'>(Nat: {moy_nat_survie} ans)</span>"
+            ),
+            showarrow=False,
+            bgcolor="rgba(240, 240, 240, 0.85)", 
+            bordercolor="rgba(100, 100, 100, 0.3)",
+            borderwidth=1,
+            align="left",
+            font=dict(family="Arial", size=13, color="black")
+        )]
+    )
+
+    # 5. Affichage Streamlit
+    st.plotly_chart(fig_mapbox, use_container_width=True, config={'scrollZoom': True})
+    
+    st.caption("💡 La taille des points représente l'effectif, la couleur représente l'âge de l'entreprise.")
