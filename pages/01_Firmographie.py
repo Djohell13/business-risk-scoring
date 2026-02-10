@@ -373,3 +373,11 @@ if top_10_secteurs:
         st.info("Pas assez de données pour générer la Heatmap 2024 sur cette sélection.")
 else:
     st.warning("Aucune donnée disponible.")
+
+    st.markdown("---")
+st.markdown(
+    "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
+    "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
+    "</div>", 
+    unsafe_allow_html=True
+)

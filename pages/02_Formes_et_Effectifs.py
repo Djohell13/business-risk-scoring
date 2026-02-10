@@ -68,20 +68,6 @@ if dept_sel == "Toute la France":
 else:
     df_selection = df[df["Code du département de l'établissement"] == dept_sel]
 
-# # --- 2. FILTRES SIDEBAR ---
-# st.sidebar.header("Filtres")
-
-# dept_options = sorted(df["Code du département de l'établissement"].unique())
-
-# dept_sel = st.sidebar.multiselect(
-#     "📍 Sélectionner les départements :", 
-#     options=dept_options,
-#     default=dept_options,
-#     help="Sélectionnez les départements pour filtrer les formes juridiques et effectifs."
-# )
-
-# # 3. SÉLECTION FINALE
-# df_selection = df[df["Code du département de l'établissement"].isin(dept_sel)]
 
 # 4. TITRE DE LA PAGE
 st.title("🏢 Analyse des Formes Juridiques et Effectifs")
@@ -264,3 +250,11 @@ fig_risk.update_layout(
 
 # 4. Affichage Streamlit
 st.plotly_chart(fig_risk, use_container_width=True)
+
+st.markdown("---")
+st.markdown(
+    "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
+    "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
+    "</div>", 
+    unsafe_allow_html=True
+)

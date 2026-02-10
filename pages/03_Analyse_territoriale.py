@@ -409,3 +409,11 @@ if dep_cible:
     st.plotly_chart(fig_mapbox, use_container_width=True, config={'scrollZoom': True})
     
     st.caption("💡 La taille des points représente l'effectif, la couleur représente l'âge de l'entreprise.")
+
+    st.markdown("---")
+st.markdown(
+    "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
+    "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
+    "</div>", 
+    unsafe_allow_html=True
+)
