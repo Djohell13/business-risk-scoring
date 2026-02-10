@@ -43,12 +43,14 @@ if 'df' not in st.session_state:
 # Affichage Accueil
 st.title("🚀 Bienvenue sur l'Observatoire des Défaillances")
 
-st.write("""
-Cette application permet d'analyser la santé économique des entreprises françaises.
-Elle propose une vision détaillée du risque de défaillance, de la résilience territoriale et des dynamiques sectorielles.
+st.markdown("""
+### Décrypter la santé économique du territoire
+Cette application permet d'analyser la dynamique des entreprises françaises à travers des indicateurs de survie, de résilience et de risque.
 """)
 
-# Ajout de la mention spécifique sur le périmètre
-st.info("📊 **Note sur le périmètre** : Cette étude porte exclusivement sur les **SAS et SARL ayant des bilans publics**.")
+# Un bandeau informatif qui donne du cachet
+st.info("💡 **Périmètre de l'analyse** : L'étude est basée sur les données des **SAS et SARL** publiant leurs bilans. "
+        "Ce focus garantit une fiabilité accrue sur les indicateurs financiers présentés.")
 
-st.write("Utilisez le menu à gauche pour naviguer entre les différentes analyses.")
+st.divider() # Une ligne de séparation pour aérer
+st.write("👈 **Utilisez le menu à gauche** pour explorer les données par région ou par secteur.")
