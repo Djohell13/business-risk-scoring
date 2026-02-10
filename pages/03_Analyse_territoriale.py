@@ -7,18 +7,16 @@ import os
 import requests
 from plotly.subplots import make_subplots
 
-# 1. Ajustement du titre de l'onglet
+# 1. Configuration de la page
 st.set_page_config(page_title="Analyse territoriale", layout="wide")
 
 @st.cache_data
 def load_data_fallback():
-    # Priorité Environnement (Docker/HF)
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME")
     file_path = os.environ.get("AWS_FILE_PATH")
 
-    # Fallback Local (Secrets)
     if not aws_key:
         try:
             aws_key = st.secrets["AWS_ACCESS_KEY_ID"]
@@ -37,73 +35,50 @@ def load_data_fallback():
         st.error(f"Erreur de connexion S3 : {e}")
         return None
 
-# --- LOGIQUE DE RÉCUPÉRATION DU DF ---
+# --- RÉCUPÉRATION DU DF ---
 if 'df' in st.session_state and st.session_state['df'] is not None:
     df = st.session_state['df']
 else:
-    with st.spinner("🔄 Récupération des données depuis S3..."):
+    with st.spinner("🔄 Récupération des données..."):
         df = load_data_fallback()
         if df is not None:
             st.session_state['df'] = df
         else:
-            st.error("❌ Impossible de charger les données. Vérifiez vos secrets AWS.")
+            st.error("❌ Erreur de chargement.")
             st.stop()
-
-# --- 2. FILTRES SIDEBAR ---
-st.sidebar.header("Filtres")
-
-dept_options = sorted(df["Code du département de l'établissement"].unique())
-
-st.divider()
 
 # --- 1. CHARGEMENT DU GEOJSON ---
 @st.cache_data
 def get_geojson():
-    # Dépôt fiable pour les contours des départements français
     repo_url = "https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/departements-version-simplifiee.geojson"
     try:
         response = requests.get(repo_url)
         return response.json()
     except Exception as e:
-        st.error(f"Erreur lors du chargement du GeoJSON : {e}")
         return None
 
 geojson_france = get_geojson()
 
-# --- 2. GESTION DES DONNÉES ET FILTRES ---
-
+# --- 2. TRAITEMENT DES DONNÉES (SANS FILTRE) ---
 df["Code du département de l'établissement"] = df["Code du département de l'établissement"].astype(str).str.zfill(2)
 
-dept_options = sorted(df["Code du département de l'établissement"].unique())
+# Suppression de la sélection : on prend tout le monde
+df_selection = df.copy()
 
-st.sidebar.header("Filtres Géographiques")
-dept_sel = st.sidebar.multiselect(
-    "📍 Sélectionner les départements à analyser :", 
-    options=dept_options,
-    default=dept_options
-)
-
-# Application de la sélection
-df_selection = df[df["Code du département de l'établissement"].isin(dept_sel)]
-
-# --- 3. PRÉPARATION DES DONNÉES CARTE ---
-
+# --- 3. PRÉPARATION DES DONNÉES CARTES ---
 df_dept_stats = (
     df_selection.groupby("Code du département de l'établissement")
     .agg(taux_fermeture=("fermeture", "mean"))
     .reset_index()
 )
 df_dept_stats["taux_pct"] = (df_dept_stats["taux_fermeture"] * 100).round(2)
-
-# B. CALCUL DE LA VRAIE MOYENNE (Nationale ou de la sélection)
-
 vraie_moyenne = (df_selection["fermeture"].mean() * 100)
 
-# --- 2. CRÉATION DE LA CARTE ---
-st.subheader("🗺️ Carte du risque par département")
+# --- 4. AFFICHAGE DES CARTES NATIONALES ---
+st.header("📊 Diagnostic Territorial National")
+st.subheader("📍 Indice de sinistralité par département")
 
-# --- CARTE 1 : INDICE DE SINISTRALITÉ ---
-if geojson_france and not df_dept_stats.empty:
+if geojson_france is not None:
     fig_map = px.choropleth(
         df_dept_stats,
         geojson=geojson_france,
@@ -113,32 +88,16 @@ if geojson_france and not df_dept_stats.empty:
         color_continuous_scale="RdBu_r", 
         color_continuous_midpoint=vraie_moyenne,
         scope="europe",
-        title=f"📍 Indice de sinistralité géographique (Référence : {vraie_moyenne:.2f}%)",
-        labels={'taux_pct': 'Taux de fermeture (%)'}
+        title=f"Indice de sinistralité (Moyenne nationale : {vraie_moyenne:.2f}%)",
+        labels={'taux_pct': 'Taux (%)'}
     )
 
-    # Alignement identique à la carte de résilience
-    fig_map.update_geos(
-        fitbounds="locations", 
-        visible=False
-    )
-
-    fig_map.update_layout(
-        margin={"r":0, "t":80, "l":0, "b":0}, 
-        height=700,                         
-        coloraxis_colorbar=dict(
-            title="Risque (%)", 
-            ticksuffix="%",
-            lenmode='fraction', len=0.75      
-        )
-    )
-
+    fig_map.update_geos(fitbounds="locations", visible=False)
+    fig_map.update_layout(margin={"r":0,"t":80,"l":0,"b":0}, height=700)
     st.plotly_chart(fig_map, use_container_width=True)
-    
-    st.info(f"💡 Le point d'équilibre de la carte (blanc) est fixé à **{vraie_moyenne:.2f}%**.")
-
 else:
-    st.warning("⚠️ Aucune donnée à afficher sur la carte avec les filtres actuels.")
+    st.error("Impossible d'afficher la carte (GeoJSON manquant)")
+
 
 st.divider()
 
@@ -158,7 +117,7 @@ df_resilience = (
 df_resilience["taux_vieux"] = (df_resilience["plus_de_10ans"] / df_resilience["total"] * 100).round(2)
 
 # 2. Création de la carte
-st.markdown("---")
+
 st.subheader("🛡️ Analyse de la Résilience (Longévité)")
 
 # --- CARTE 2 : ANALYSE DE LA RÉSILIENCE ---
@@ -251,7 +210,7 @@ if not df_map_ferme.empty:
     )
 
     # 4. Affichage
-    st.markdown("---")
+
     st.plotly_chart(fig_life, use_container_width=True)
     
     # Petite analyse automatique
@@ -305,7 +264,7 @@ if not df_employeurs.empty:
     )
 
     # 4. Affichage
-    st.markdown("---")
+
     st.plotly_chart(fig_densite, use_container_width=True)
     
     # Petite analyse automatique
@@ -375,7 +334,7 @@ if not df_final.empty:
     )
 
     # 4. Affichage
-    st.markdown("---")
+
     st.plotly_chart(fig_synthese, use_container_width=True)
     
     st.success("✅ **Lecture de la synthèse** : Les zones jaunes sont les plus résilientes. Survolez les départements pour voir le nombre de gros employeurs.")
@@ -386,7 +345,7 @@ else:
 st.divider()
 
 # --- SECTION 6 : FOCUS GÉOLOCALISÉ ---
-st.markdown("---")
+
 st.subheader("🔍 Focus Détaillé par Département")
 
 # 1. Sélection du département via menu déroulant

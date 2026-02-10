@@ -45,21 +45,25 @@ else:
             st.error("❌ Impossible de charger les données. Vérifiez vos secrets AWS sur Hugging Face.")
             st.stop()
 
+
 # --- 2. FILTRES SIDEBAR ---
 st.sidebar.header("Filtres")
 
-dept_options = sorted(df["Code du département de l'établissement"].unique())
+# On ajoute l'option globale
+dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].unique().tolist())
 
-dept_sel = st.sidebar.multiselect(
-    "📍 Sélectionner les départements :", 
+dept_sel = st.sidebar.selectbox(
+    "📍 Secteur géographique :", 
     options=dept_options,
-    default=dept_options,
-    help="Sélectionnez un ou plusieurs départements pour filtrer l'ensemble des analyses."
+    index=0
 )
 
-# 3. CRÉATION DE LA SÉLECTION FINALE
-
-df_selection = df[df["Code du département de l'établissement"].isin(dept_sel)]
+# --- 3. SÉLECTION FINALE ---
+if dept_sel == "Toute la France":
+    df_selection = df.copy() # On prend tout
+else:
+    # On utilise == au lieu de .isin() car on n'a qu'une seule valeur
+    df_selection = df[df["Code du département de l'établissement"] == dept_sel]
 
 # 4. TITRE ET KPIs
 st.title("📊 Analyse des Fermetures d'Entreprises")
