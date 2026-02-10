@@ -54,3 +54,14 @@ st.info("💡 **Périmètre de l'analyse** : L'étude est basée sur les donnée
 
 st.divider() # Une ligne de séparation pour aérer
 st.write("👈 **Utilisez le menu à gauche** pour explorer les données par région ou par secteur.")
+
+st.markdown("---")
+st.markdown(
+    """
+    <div style='text-align: center; color: #808495; font-size: 0.85em;'>
+        © 2024 Observatoire des Défaillances | <b>Périmètre d'étude :</b> SAS et SARL avec bilans publics uniquement <br>
+        <i>Source des données : Base SIRENE & Traitements internes</i>
+    </div>
+    """, 
+    unsafe_allow_html=True
+)
