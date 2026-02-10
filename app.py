@@ -59,7 +59,7 @@ st.markdown("---")
 st.markdown(
     """
     <div style='text-align: center; color: #808495; font-size: 0.85em;'>
-        © 2024 Observatoire des Défaillances | <b>Périmètre d'étude :</b> SAS et SARL avec bilans publics uniquement <br>
+        © 2026 Observatoire des Défaillances | <b>Périmètre d'étude :</b> SAS et SARL avec bilans publics uniquement <br>
         <i>Source des données : Base SIRENE & Traitements internes</i>
     </div>
     """, 
