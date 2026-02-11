@@ -47,23 +47,45 @@ else:
 
 
 # --- 2. FILTRES SIDEBAR ---
-st.sidebar.header("Filtres")
+with st.sidebar:
+    st.header("⚙️ Configuration")
+    st.write("Personnalisez l'affichage des données")
+    st.divider() # Ligne de séparation pour la clarté
 
-# On ajoute l'option globale
-dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].unique().tolist())
+    st.subheader("📍 Périmètre Géographique")
+    
+    # Préparation des options
+    dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].unique().tolist())
 
-dept_sel = st.sidebar.selectbox(
-    "📍 Secteur géographique :", 
-    options=dept_options,
-    index=0
-)
+    # Sélecteur mis en avant
+    dept_sel = st.selectbox(
+        "Choisir un département :", 
+        options=dept_options,
+        index=0,
+        help="Sélectionnez un département spécifique pour filtrer l'ensemble des graphiques et indicateurs de la page."
+    )
+    
+    # Indicateur de volume en sidebar (optionnel mais très pro)
+    if dept_sel == "Toute la France":
+        count_ent = len(df)
+        st.caption(f"🌍 Analyse globale sur {count_ent:,} établissements".replace(',', ' '))
+    else:
+        count_ent = len(df[df["Code du département de l'établissement"] == dept_sel])
+        st.caption(f"📍 Focus Dept {dept_sel} : {count_ent:,} établissements".replace(',', ' '))
 
-# --- 3. SÉLECTION FINALE ---
+    st.divider()
+
+# --- 3. SÉLECTION FINALE & RÉSUMÉ ---
 if dept_sel == "Toute la France":
-    df_selection = df.copy() # On prend tout
+    df_selection = df.copy()
+    label_zone = "l'ensemble de la France Métropolitaine"
 else:
-    # On utilise == au lieu de .isin() car on n'a qu'une seule valeur
     df_selection = df[df["Code du département de l'établissement"] == dept_sel]
+    label_zone = f"le département {dept_sel}"
+
+# Rappel visuel en haut de la page principale
+st.header("📊 Diagnostic Territorial National")
+st.markdown(f"🚩 **Périmètre actuel :** :blue[{label_zone}]")
 
 # 4. TITRE ET KPIs
 st.title("📊 Analyse des Fermetures d'Entreprises")
