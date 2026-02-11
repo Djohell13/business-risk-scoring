@@ -91,11 +91,31 @@ st.markdown(f"🚩 **Périmètre actuel :** :blue[{label_zone}]")
 
 st.divider()
 
-total_fermetures = df_selection[df_selection["fermeture"] == 1].shape[0]
+# --- 1. CALCUL DE LA PÉRIODE (basé sur les dates de fermeture) ---
+
+df_selection["Date_fermeture_finale"] = pd.to_datetime(df_selection["Date_fermeture_finale"], errors='coerce')
+
+# On calcule les années min et max sur les dates valides (non nulles)
+annee_min = df_selection["Date_fermeture_finale"].dt.year.min()
+annee_max = df_selection["Date_fermeture_finale"].dt.year.max()
+
+# Sécurité : si aucune date n'est trouvée
+if pd.isna(annee_min) or pd.isna(annee_max):
+    periode_label = "Période actuelle"
+else:
+    periode_label = f"{int(annee_min)} — {int(annee_max)}"
+
+# --- 2. CALCULS DES INDICATEURS ---
+df_fermes = df_selection[df_selection["fermeture"] == 1]
+total_fermetures = len(df_fermes)
 taux_moyen = (df_selection["fermeture"].mean() * 100)
-age_moyen = df_selection[df_selection["fermeture"] == 1]["age_estime"].mean()
+age_moyen = df_fermes["age_estime"].mean() if total_fermetures > 0 else 0
+
+# --- 3. AFFICHAGE ---
+st.markdown(f"🗓️ **Période d'analyse :** {periode_label}")
 
 col1, col2, col3 = st.columns(3)
+
 with col1:
     st.metric("Total Fermetures", f"{total_fermetures:,}".replace(",", " "))
 with col2:
