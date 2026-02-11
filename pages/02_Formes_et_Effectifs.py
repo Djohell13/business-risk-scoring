@@ -81,7 +81,7 @@ with st.sidebar:
 # --- 3. SÉLECTION FINALE & RÉSUMÉ ---
 if dept_sel == "Toute la France":
     df_selection = df.copy()
-    label_zone = "l'ensemble de la France Métropolitaine"
+    label_zone = "l'ensemble de la France y compris les DOM"
 else:
     df_selection = df[df["Code du département de l'établissement"] == dept_sel]
     label_zone = f"le département {dept_sel}"

@@ -78,17 +78,16 @@ with st.sidebar:
 # --- 3. SÉLECTION FINALE & RÉSUMÉ ---
 if dept_sel == "Toute la France":
     df_selection = df.copy()
-    label_zone = "l'ensemble de la France Métropolitaine"
+    label_zone = "l'ensemble de la France y compris les DOM"
 else:
     df_selection = df[df["Code du département de l'établissement"] == dept_sel]
     label_zone = f"le département {dept_sel}"
 
 # Rappel visuel en haut de la page principale
-st.header("📊 Diagnostic Territorial National")
+st.title("📊 Diagnostic Territorial National")
 st.markdown(f"🚩 **Périmètre actuel :** :blue[{label_zone}]")
 
 # 4. TITRE ET KPIs
-st.title("📊 Analyse des Fermetures d'Entreprises")
 
 st.divider()
 
