@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import s3fs
 import os
 
-st.set_page_config(page_title="Démographie", layout="wide")
+st.set_page_config(page_title="Firmographie", layout="wide")
 
 @st.cache_data
 def load_data_fallback():
@@ -307,6 +307,8 @@ if top_secteurs:
     st.plotly_chart(fig_comp_risk, use_container_width=True)
 else:
     st.info("Données insuffisantes pour générer le comparatif sectoriel.")
+
+st.info("🖱️ **Astuce :** Vous pouvez double-cliquer sur la légende pour isoler un secteur d'activité en particulier.")
 
 st.divider()
 
