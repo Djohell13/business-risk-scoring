@@ -76,6 +76,7 @@ vraie_moyenne = (df_selection["fermeture"].mean() * 100)
 
 # --- 4. AFFICHAGE DES CARTES NATIONALES ---
 st.header("📊 Diagnostic Territorial National")
+st.info("ℹ️ Les différents graphiques concernent uniquement la France Métropolitaine")
 st.subheader("📍 Indice de sinistralité par département")
 
 if geojson_france is not None:
@@ -95,6 +96,36 @@ if geojson_france is not None:
     fig_map.update_geos(fitbounds="locations", visible=False)
     fig_map.update_layout(margin={"r":0,"t":80,"l":0,"b":0}, height=700)
     st.plotly_chart(fig_map, use_container_width=True)
+
+# --- 3.5 CLASSEMENT DES DÉPARTEMENTS MÉTROPOLITAINS ---
+
+    df_metropole = df_dept_stats[df_dept_stats["Code du département de l'établissement"].str[:2] < '97']
+
+    # Calcul des classements (Top 3)
+    top_alertes = df_metropole.sort_values("taux_pct", ascending=False).head(3)
+    top_resilients = df_metropole.sort_values("taux_pct", ascending=True).head(3)
+
+    col_res, col_alt = st.columns(2)
+
+    with col_res:
+        st.markdown("🟢 **Top 3 Résilience**")
+        for i, (idx, row) in enumerate(top_resilients.iterrows()):
+            dept_code = row["Code du département de l'établissement"]
+            st.metric(
+                label=f"{i+1}. Département {dept_code}", 
+                value=f"{row['taux_pct']}%"
+            )
+
+    with col_alt:
+        st.markdown("🔴 **Top 3 Alertes**")
+        for i, (idx, row) in enumerate(top_alertes.iterrows()):
+            dept_code = row["Code du département de l'établissement"]
+            st.metric(
+                label=f"{i+1}. Département {dept_code}", 
+                value=f"{row['taux_pct']}%",
+                delta_color="inverse"
+            )
+
 else:
     st.error("Impossible d'afficher la carte (GeoJSON manquant)")
 
@@ -134,31 +165,55 @@ if not df_resilience.empty:
         labels={'taux_vieux': '% > 10 ans'}
     )
 
-    fig_res.update_geos(
-        fitbounds="locations", 
-        visible=False
-    )
-
+    fig_res.update_geos(fitbounds="locations", visible=False)
     fig_res.update_layout(
         margin={"r":0, "t":80, "l":0, "b":0},
         height=700,
         coloraxis_colorbar=dict(
-            title="Taux (%)", 
+            title="<b>Taux (%)</b>", 
             ticksuffix="%",
-            lenmode='fraction', len=0.75
+            thicknessmode="pixels", thickness=15,
+            lenmode='fraction', len=0.6,
+            yanchor="middle", y=0.5
         )
     )
 
-    # Affichage
+    # Affichage de la carte
     st.plotly_chart(fig_res, use_container_width=True)
     
-    # Analyse automatique
-    top_dept = df_resilience.sort_values("taux_vieux", ascending=False).iloc[0]
-    top_dept_code = top_dept["Code du département de l'établissement"]
-    top_dept_val = top_dept["taux_vieux"]
+    # --- CLASSEMENT RÉSILIENCE MÉTROPOLE ---
 
-    st.success(f"📌 Le département **{top_dept_code}** affiche la plus forte résilience avec **{top_dept_val}%** d'entreprises de plus de 10 ans.")
+    df_res_metro = df_resilience[df_resilience["Code du département de l'établissement"].str[:2] < '97']
 
+    if not df_res_metro.empty:
+        # Calcul des classements
+        top_res = df_res_metro.sort_values("taux_vieux", ascending=False).head(3)
+        flop_res = df_res_metro.sort_values("taux_vieux", ascending=True).head(3)
+
+        col_top, col_flop = st.columns(2)
+
+        with col_top:
+            st.markdown("🏆 **Top 3 : Tissus les plus matures**")
+            for i, (idx, row) in enumerate(top_res.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=f"{row['taux_vieux']}%",
+                    delta="Forte maturité", delta_color="normal"
+                )
+
+        with col_flop:
+            st.markdown("⚠️ **Top 3 : Renouvellement / Fragilité**")
+            for i, (idx, row) in enumerate(flop_res.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=f"{row['taux_vieux']}%",
+                    delta="Faible maturité", delta_color="inverse"
+                )
+        
+        st.caption("🔍 Un taux élevé indique un tissu économique stable composé d'entreprises pérennes (10 ans+).")
+    
 else:
     st.warning("⚠️ Données de résilience non disponibles pour la sélection actuelle.")
 
@@ -175,7 +230,7 @@ df_map_ferme = (
 )
 
 if not df_map_ferme.empty:
-    # On calcule les déciles pour le contraste visuel
+    # Calcul des déciles pour le contraste visuel
     df_map_ferme["rang_survie"] = pd.qcut(df_map_ferme["age_estime"], 10, labels=False, duplicates='drop')
 
     # 2. Création de la carte
@@ -192,39 +247,64 @@ if not df_map_ferme.empty:
         labels={'age_estime': 'Âge moyen (ans)'}
     )
 
-    # 3. Ajustements pour alignement strict avec les cartes 1 et 2
-    fig_life.update_geos(
-        fitbounds="locations", 
-        visible=False
-    )
-
+    # 3. Ajustements visuels (Alignement "Pixel Perfect")
+    fig_life.update_geos(fitbounds="locations", visible=False)
     fig_life.update_layout(
         margin={"r":0, "t":80, "l":0, "b":0}, 
-        height=700,                           
+        height=700,                                  
         coloraxis_colorbar=dict(
-            title="Longévité", 
+            title="<b>Longévité</b>", 
             tickvals=[df_map_ferme["rang_survie"].min(), df_map_ferme["rang_survie"].max()], 
             ticktext=["Courte", "Longue"],
-            lenmode='fraction', len=0.75  
+            thicknessmode="pixels", thickness=15,
+            lenmode='fraction', len=0.6,
+            yanchor="middle", y=0.5
         )
     )
 
-    # 4. Affichage
-
+    # 4. Affichage de la carte
     st.plotly_chart(fig_life, use_container_width=True)
     
-    # Petite analyse automatique
-    avg_life = df_map_ferme["age_estime"].mean()
-    st.info(f"💡 En moyenne, les entreprises fermées de cette sélection ont vécu **{avg_life:.1f} ans**.")
+    # --- 3.5 CLASSEMENT LONGÉVITÉ MÉTROPOLE ---
 
+    df_life_metro = df_map_ferme[df_map_ferme["Code du département de l'établissement"].str[:2] < '97']
+
+    if not df_life_metro.empty:
+        top_life = df_life_metro.sort_values("age_estime", ascending=False).head(3)
+        flop_life = df_life_metro.sort_values("age_estime", ascending=True).head(3)
+
+        col_top, col_flop = st.columns(2)
+
+        with col_top:
+            st.markdown("🏆 **Top 3 : Plus forte longévité**")
+            for i, (idx, row) in enumerate(top_life.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=f"{row['age_estime']:.1f} ans",
+                    delta="Vie longue", delta_color="normal"
+                )
+
+        with col_flop:
+            st.markdown("⚠️ **Top 3 : Fermetures plus précoces**")
+            for i, (idx, row) in enumerate(flop_life.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=f"{row['age_estime']:.1f} ans",
+                    delta="Vie courte", delta_color="inverse"
+                )
+        
+        st.caption("🔍 Cette métrique mesure l'âge moyen atteint par les entreprises au moment de leur cessation d'activité.")
+    
 else:
-    st.warning("⚠️ Pas assez de données de fermeture pour générer cette carte.")
+    st.warning("⚠️ Pas assez de données de fermeture pour générer cette analyse.")
 
 st.divider()
 
 # --- CARTE 4 : CONCENTRATION DES GROS EMPLOYEURS ---
 
-# 1. Préparation des données sur la SÉLECTION
+# 1. Préparation des données
 seuil_fixe = 10 
 
 df_employeurs = (
@@ -244,37 +324,42 @@ if not df_employeurs.empty:
         color="nb_gros_employeurs",
         color_continuous_scale="YlGnBu",
         scope="europe",
-        title=f"🏢 Concentration des principaux employeurs (Effectifs >= {seuil_fixe})",
+        title=f"🏢 Densité des Employeurs Structurants (Effectifs >= {seuil_fixe})",
         labels={'nb_gros_employeurs': 'Nombre d\'entreprises'}
     )
 
-    # 3. Ajustements pour alignement strict (Pixel Perfect)
-    fig_densite.update_geos(
-        fitbounds="locations", 
-        visible=False
-    )
-
+    # 3. Ajustements visuels et légende
+    fig_densite.update_geos(fitbounds="locations", visible=False)
     fig_densite.update_layout(
         margin={"r":0, "t":80, "l":0, "b":0},
-        height=700,                          
+        height=700,
         coloraxis_colorbar=dict(
-            title="Volume",
-            lenmode='fraction', len=0.75   
+            title="<b>Unités</b>",
+            thicknessmode="pixels", thickness=15,
+            lenmode="fraction", len=0.6,
+            yanchor="middle", y=0.5,
+            ticks="outside"
         )
     )
 
-    # 4. Affichage
-
+    # 4. Affichage de la carte
     st.plotly_chart(fig_densite, use_container_width=True)
     
-    # Petite analyse automatique
+# 5. Remplacement du st.info par des indicateurs clés (KPI)
     total_gros = df_employeurs["nb_gros_employeurs"].sum()
-    st.info(f"💡 On dénombre **{total_gros}** entreprises de plus de {seuil_fixe} salariés sur la zone sélectionnée.")
-
-else:
-    st.warning(f"⚠️ Aucune entreprise de plus de {seuil_fixe} salariés dans cette sélection.")
-
-st.divider()
+    # Calcul du département le plus dense
+    top_dept_idx = df_employeurs["nb_gros_employeurs"].idxmax()
+    top_dept_code = df_employeurs.loc[top_dept_idx, "Code du département de l'établissement"]
+    
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Total Employeurs", f"{total_gros:,}".replace(',', ' '))
+    with col2:
+        st.metric("Seuil Effectif", f"≥ {seuil_fixe} sal.")
+    with col3:
+        st.metric("Top Département", f"Dept {top_dept_code}")
+        
+    st.caption(f"Analyse basée sur les établissements de {seuil_fixe} salariés et plus publiant leurs bilans.")
 
 # --- CARTE 5 : SYNTHÈSE ÉCONOMIQUE (RÉSILIENCE & EMPLOYEURS) ---
 
@@ -318,26 +403,54 @@ if not df_final.empty:
     )
 
     # 3. Ajustements Pixel Perfect
-    fig_synthese.update_geos(
-        fitbounds="locations", 
-        visible=False
-    )
-
+    fig_synthese.update_geos(fitbounds="locations", visible=False)
     fig_synthese.update_layout(
         margin={"r":0, "t":80, "l":0, "b":0},
         height=700, 
         coloraxis_colorbar=dict(
-            title="Résilience (%)",
+            title="<b>Résilience (%)</b>",
             ticksuffix="%",
-            lenmode='fraction', len=0.75
+            thicknessmode="pixels", thickness=15,
+            lenmode='fraction', len=0.6,
+            yanchor="middle", y=0.5
         )
     )
 
     # 4. Affichage
-
     st.plotly_chart(fig_synthese, use_container_width=True)
     
-    st.success("✅ **Lecture de la synthèse** : Les zones jaunes sont les plus résilientes. Survolez les départements pour voir le nombre de gros employeurs.")
+    # --- 5. CLASSEMENT SYNTHÈSE MÉTROPOLE ---
+
+    df_syn_metro = df_final[df_final["Code du département de l'établissement"].str[:2] < '97']
+
+    if not df_syn_metro.empty:
+
+        top_syn = df_syn_metro.sort_values("taux_resilience", ascending=False).head(3)
+        top_poids = df_syn_metro.sort_values("gros_employeurs", ascending=False).head(3)
+
+        col_mat, col_poids = st.columns(2)
+
+        with col_mat:
+            st.markdown("🥇 **Top 3 : Maturité (Résilience)**")
+            for i, (idx, row) in enumerate(top_syn.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=f"{row['taux_resilience']}%",
+                    delta="Taux résilience"
+                )
+
+        with col_poids:
+            st.markdown("🏢 **Top 3 : Puissance (Gros Employeurs)**")
+            for i, (idx, row) in enumerate(top_poids.iterrows()):
+                dept_code = row["Code du département de l'établissement"]
+                st.metric(
+                    label=f"{i+1}. Département {dept_code}", 
+                    value=int(row['gros_employeurs']),
+                    delta="Nb employeurs", delta_color="normal"
+                )
+        
+        st.caption("💡 **Interprétation** : La couleur indique la maturité (zones jaunes), tandis que le survol révèle la force de frappe en termes d'emplois.")
 
 else:
     st.warning("⚠️ Données insuffisantes pour la synthèse sur cette sélection.")
@@ -346,7 +459,7 @@ st.divider()
 
 # --- SECTION 6 : FOCUS GÉOLOCALISÉ ---
 
-st.subheader("🔍 Focus Détaillé par Département")
+st.subheader("🔍 Focus Détaillé par Département. Pour ces données, les DOM ont été intégrés.")
 
 # 1. Sélection du département via menu déroulant
 
@@ -354,7 +467,7 @@ liste_depts = sorted(df_selection["Code du département de l'établissement"].un
 
 col_select, col_empty = st.columns([1, 2])
 with col_select:
-    dep_cible = st.selectbox("Choisir un département pour le détail des points :", options=liste_depts)
+    dep_cible = st.selectbox("Choisir un département pour en visualiser sa firmographie :", options=liste_depts)
 
 if dep_cible:
     # 2. Calculs des stats comparatives
