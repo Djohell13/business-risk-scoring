@@ -458,12 +458,12 @@ else:
 st.divider()
 
 # --- SECTION 6 : FOCUS GÉOLOCALISÉ ---
-
 st.subheader("🔍 Focus Détaillé par Département. Pour ces données, les DOM ont été intégrés.")
 
 # 1. Sélection du département via menu déroulant
-
-liste_depts = sorted(df_selection["Code du département de l'établissement"].unique())
+# Note : j'utilise df_selection ou df selon ta logique de page, 
+# assure-toi que df est bien df_final_complet
+liste_depts = sorted(df["Code du département de l'établissement"].unique())
 
 col_select, col_empty = st.columns([1, 2])
 with col_select:
@@ -471,43 +471,59 @@ with col_select:
 
 if dep_cible:
     # 2. Calculs des stats comparatives
-    # Taux local
     df_loc = df[df["Code du département de l'établissement"] == dep_cible]
-    t_local = (df_loc["fermeture"].mean() * 100).round(2)
-    s_local = df_loc[df_loc["fermeture"] == 1]["age_estime"].mean().round(1)
     
-    # Rappel Moyennes Nationales (pour l'étiquette)
+    # Taux local de fermeture passée (EDA)
+    t_local = (df_loc["fermeture"].mean() * 100).round(2)
+    s_local = df_loc[df_loc["fermeture"] == 1]["age_estime"].mean()
+    s_local = round(s_local, 1) if not pd.isna(s_local) else 0
+    
+    # NOUVEAU : Taux de risque futur (Projection)
+    # Pourcentage de sociétés en 🔴 ou 🟠 dans ce département
+    t_risque_futur = (df_loc['Statut_Expert'].isin(['🔴 CRITIQUE', '🟠 VIGILANCE']).mean() * 100).round(2)
+
+    # Rappel Moyennes Nationales
     moy_nat_taux = (df["fermeture"].mean() * 100).round(2)
-    moy_nat_survie = df[df["fermeture"] == 1]["age_estime"].mean().round(1)
+    moy_nat_survie = df[df["fermeture"] == 1]["age_estime"].mean()
+    moy_nat_survie = round(moy_nat_survie, 1) if not pd.isna(moy_nat_survie) else 0
 
     # 3. Création de la carte Mapbox
-
     fig_mapbox = px.scatter_mapbox(
         df_loc,
         lat="latitude",
         lon="longitude",
-        color="age_estime",
+        color="Statut_Expert", # Changé pour afficher le risque prédit !
         size="Tranche_effectif_num",
-        color_continuous_scale="Viridis",
+        color_discrete_map={
+            '🟢 SAIN': '#2ecc71', 
+            '🟡 OBSERVATION': '#f1c40f', 
+            '🟠 VIGILANCE': '#e67e22', 
+            '🔴 CRITIQUE': '#e74c3c'
+        },
         size_max=12,
-        hover_name="Dénomination de l'unité légale",
+        hover_name="Dénomination", # CORRECTION ICI : Ancien nom supprimé
+        hover_data={
+            "age_estime": True,
+            "Indice_Risque": ":.2f",
+            "Prob_1an": ":.2f"
+        },
         mapbox_style="carto-positron",
-        title=f"Positionnement des Établissements - Dept {dep_cible}",
+        title=f"Positionnement et Risques des Établissements - Dept {dep_cible}",
         height=700
     )
 
-# --- 4. ANNOTATION STABLE (Légende intégrée - Corrigée) ---
+    # 4. ANNOTATION STABLE
     fig_mapbox.update_layout(
         margin={"r":0,"t":60,"l":0,"b":0},
         mapbox=dict(zoom=8), 
         annotations=[dict(
             x=0.02, y=0.98,
             xref="paper", yref="paper",
-
             text=(
                 f"<b>📍 DÉPARTEMENT {dep_cible}</b><br>"
-                f"📉 Risque : <b>{t_local}%</b> <span style='font-size:10px'>(Nat: {moy_nat_taux}%)</span><br>"
-                f"⏳ Survie : <b>{s_local} ans</b> <span style='font-size:10px'>(Nat: {moy_nat_survie} ans)</span>"
+                f"📉 Historique fermetures : <b>{t_local}%</b><br>"
+                f"🔥 Risque Projection : <b>{t_risque_futur}%</b><br>"
+                f"⏳ Survie moyenne : <b>{s_local} ans</b>"
             ),
             showarrow=False,
             bgcolor="rgba(240, 240, 240, 0.85)", 
@@ -521,12 +537,12 @@ if dep_cible:
     # 5. Affichage Streamlit
     st.plotly_chart(fig_mapbox, use_container_width=True, config={'scrollZoom': True})
     
-    st.caption("💡 La taille des points représente l'effectif, la couleur représente l'âge de l'entreprise.")
-
+    st.caption("💡 La taille des points représente l'effectif, la couleur représente le Statut de Risque prédit à 3 ans.")
     st.markdown("---")
+
 st.markdown(
     "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
-    "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
+    "Source : Base SIRENE & Bilans Publics | Diagnostic Prédictif 2026."
     "</div>", 
     unsafe_allow_html=True
 )
