@@ -5,6 +5,22 @@ import os
 
 st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 
+# --- AJOUT DE LA SOURCE DANS LA SIDEBAR ---
+with st.sidebar:
+    st.divider() # Ajoute une ligne de séparation propre
+    st.markdown("### 📋 Informations")
+    
+    # Mention de la source
+    st.caption("Source des données :")
+    st.markdown("[Base SIRENE V3 (Insee)](https://public.opendatasoft.com/explore/dataset/economicref-france-sirene-v3/)")
+    
+    # Mention technique
+    st.caption("Stack technique :")
+    st.code("Python, XGBoost, Docker", language="text")
+    
+    # Petit disclaimer pro
+    st.info("Ce dashboard est une vitrine technique de scoring de risque (Survival Analysis).")
+
 @st.cache_data
 def load_data():
 
@@ -59,7 +75,7 @@ st.markdown("---")
 st.markdown(
     """
     <div style='text-align: center; color: #808495; font-size: 0.85em;'>
-        © 2026 Observatoire des Défaillances | <b>Périmètre d'étude :</b> SAS et SARL avec bilans publics uniquement <br>
+        © 2024 Observatoire des Défaillances | <b>Périmètre d'étude :</b> SAS et SARL avec bilans publics uniquement <br>
         <i>Source des données : Base SIRENE & Traitements internes</i>
     </div>
     """, 
