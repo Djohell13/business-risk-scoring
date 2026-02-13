@@ -1,19 +1,46 @@
 ---
-title: Business Risk
+title: Business Risk Scoring
 emoji: 🚀
-colorFrom: red
-colorTo: red
+colorFrom: blue
+colorTo: indigo
 sdk: docker
 app_port: 7860
+pinned: true
 tags:
 - streamlit
-pinned: false
-short_description: Streamlit template space
+- machine-learning
+- docker
+- survival-analysis
+- sirene
+- fintech
 ---
 
-# Welcome to Streamlit!
+# 📊 Scoring du Risque de Défaillance (Expertise ML)
 
-Edit `/src/streamlit_app.py` to customize this app to your heart's desire. :heart:
+Ce projet démontre ma capacité à concevoir et déployer une solution de **Machine Learning de bout en bout**, en appliquant des méthodes de modélisation avancées (Survival Analysis) à des problématiques de risque métier.
 
-If you have any questions, checkout our [documentation](https://docs.streamlit.io) and [community
-forums](https://discuss.streamlit.io).
+## 🎯 Objectif du Projet
+L'enjeu est de modéliser la probabilité de survenance d'un événement (défaillance d'entreprise) sur un horizon temporel donné. Contrairement à une classification binaire classique, ce projet utilise une approche de **Survival Analysis** (Time-to-Event) pour capturer la dynamique temporelle du risque.
+
+## 📂 Source des données
+Le modèle exploite les données officielles de la base **SIRENE V3 (Insee)**. 
+- **Périmètre :** Données administratives et démographiques des entreprises françaises.
+- **Ingénierie :** Ce travail a nécessité une phase importante de nettoyage et de structuration pour transformer des données administratives brutes en variables exploitables (features) pour la modélisation prédictive.
+
+## 🛠 Stack Technique & Ingénierie
+- **Langage :** Python
+- **Modélisation :** Survival Analysis avec **XGBoost** (Cox Model).
+- **Optimisation :** Recherche d'hyperparamètres via **Optuna**.
+- **Conteneurisation :** Architecture et déploiement via **Docker**.
+- **Interface :** Dashboard de visualisation avec **Streamlit**.
+- **Performance :** Modèle validé avec un score **C-index de 0.749**.
+
+## 🚀 Contenu de la Démo
+Cette interface est une **vitrine technique** permettant de visualiser :
+- **La performance du modèle :** Analyse approfondie des métriques et validation du C-index.
+- **L'interprétabilité :** Analyse de l'impact des variables (secteurs d'activité, tranches d'effectifs, ancienneté) sur le calcul du score de risque.
+- **L'architecture Ops :** Démonstration d'un service packagé sous Docker, garantissant la portabilité et la mise en production du modèle.
+
+---
+**Auteur :** Joël Termondjian – Data Engineer & Expert Risk & Finance  
+[LinkedIn](https://www.linkedin.com/in/joeltermondjian) | [GitHub](https://github.com/Djohell13)
