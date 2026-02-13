@@ -5,18 +5,22 @@ import os
 
 st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 
-# --- AJOUT DE LA SOURCE DANS LA SIDEBAR ---
 with st.sidebar:
-    st.divider() # Ajoute une ligne de séparation propre
-    st.markdown("### 📋 Informations")
+    st.divider()
+    st.markdown("### 📂 Périmètre de l'étude")
     
-    # Mention de la source
+    # Précision sur les sociétés et bilans
+    st.warning("""
+    **Scope :** SAS & SARL uniquement.  
+    **Données :** Entités avec bilans publics.
+    """)
+    
     st.caption("Source des données :")
     st.markdown("[Base SIRENE V3 (Insee)](https://public.opendatasoft.com/explore/dataset/economicref-france-sirene-v3/)")
     
-    # Mention technique
+    st.divider()
     st.caption("Stack technique :")
-    st.code("Python, XGBoost, Docker", language="text")
+    st.markdown("`Python` | `XGBoost` | `Docker`")
     
     # Petit disclaimer pro
     st.info("Ce dashboard est une vitrine technique de scoring de risque (Survival Analysis).")
