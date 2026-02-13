@@ -8,8 +8,7 @@ st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 with st.sidebar:
     st.divider()
     st.markdown("### 📂 Périmètre de l'étude")
-    
-    # Précision sur les sociétés et bilans
+
     st.warning("""
     **Scope :** SAS & SARL uniquement.  
     **Données :** Entités avec bilans publics.
@@ -60,7 +59,6 @@ if 'df' not in st.session_state:
     with st.spinner("Chargement des données depuis S3..."):
         st.session_state['df'] = load_data()
 
-# Affichage Accueil
 st.title("🚀 Bienvenue sur l'Observatoire des Défaillances")
 
 st.markdown("""
@@ -68,11 +66,10 @@ st.markdown("""
 Cette application permet d'analyser la dynamique des entreprises françaises à travers des indicateurs de survie, de résilience et de risque.
 """)
 
-# Un bandeau informatif qui donne du cachet
 st.info("💡 **Périmètre de l'analyse** : L'étude est basée sur les données des **SAS et SARL** publiant leurs bilans. "
         "Ce focus garantit une fiabilité accrue sur les indicateurs financiers présentés.")
 
-st.divider() # Une ligne de séparation pour aérer
+st.divider()
 st.write("👈 **Utilisez le menu à gauche** pour explorer les données par région ou par secteur.")
 
 st.markdown("---")
