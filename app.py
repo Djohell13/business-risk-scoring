@@ -61,7 +61,7 @@ with st.sidebar:
     st.info("Ce dashboard est une vitrine technique de scoring de risque (Survival Analysis).")
 
 # --- 5. CONTENU DE LA PAGE ---
-st.title("🚀 Bienvenue sur l'Observatoire des Défaillances")
+st.title("🚀 Bienvenue sur l'Observatoire des Fermetures")
 
 st.markdown("""
 ### Décrypter la santé économique du territoire
