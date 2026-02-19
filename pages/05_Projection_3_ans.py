@@ -156,3 +156,10 @@ with t2:
     st.table(top_ape.set_index("Secteur d'Activité").style.format("{:.2f}"))
 
 st.markdown("---")
+st.caption("""
+**⚖️ Note sur la neutralité des données :** Ces indicateurs de tension et de fragilité sont issus d'une analyse purement statistique. 
+Ils reflètent des dynamiques de marché et des contextes territoriaux spécifiques (effets de structure, saisonnalité, typologie d'entreprises). 
+Ils ne doivent pas être interprétés comme une évaluation de la valeur économique intrinsèque des départements ou des secteurs mentionnés.
+""")
+
+st.markdown("---")
