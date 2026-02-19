@@ -156,10 +156,32 @@ with t2:
     st.table(top_ape.set_index("Secteur d'Activité").style.format("{:.2f}"))
 
 st.markdown("---")
-st.info("""
-**⚖️ Note sur la neutralité des données :** Ces indicateurs de tension et de fragilité sont issus d'une analyse purement statistique. 
-Ils reflètent des dynamiques de marché et des contextes territoriaux spécifiques (effets de structure, saisonnalité, typologie d'entreprises). 
-Ils ne doivent pas être interprétés comme une évaluation de la valeur économique intrinsèque des départements ou des secteurs mentionnés.
-""")
+st.markdown("""
+    <div style="
+        background-color: rgba(70, 130, 180, 0.05); 
+        padding: 25px; 
+        border-radius: 12px; 
+        border-left: 6px solid #4682B4; 
+        margin-top: 20px;
+        margin-bottom: 25px;
+        font-family: sans-serif;
+    ">
+        <h4 style="margin-top: 0; color: #4682B4; display: flex; align-items: center;">
+            ⚖️ Note sur la neutralité des données
+        </h4>
+        <p style="font-size: 1.1em; line-height: 1.6; color: inherit; margin-bottom: 15px;">
+            Ces indicateurs de tension et de fragilité sont issus d'une <b>analyse purement statistique</b>. 
+            Ils reflètent des dynamiques de marché et des contextes territoriaux spécifiques :
+        </p>
+        <ul style="line-height: 1.6; font-size: 1.05em;">
+            <li><b>Effets de structure :</b> Typologies d'entreprises prédominantes selon les zones.</li>
+            <li><b>Saisonnalité :</b> Variations cycliques propres à certains secteurs.</li>
+            <li><b>Ancrage local :</b> Spécificités des écosystèmes départementaux.</li>
+        </ul>
+        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(70, 130, 180, 0.2); font-size: 0.95em; font-style: italic; opacity: 0.9;">
+            ⚠️ <b>Interprétation :</b> Ce diagnostic ne doit pas être interprété comme une évaluation de la valeur économique intrinsèque des départements ou des secteurs mentionnés, mais comme un outil de vigilance statistique.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 st.markdown("---")
