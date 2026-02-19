@@ -71,7 +71,7 @@ with st.sidebar:
     st.divider()
 
 # --- 3. CONTENU DE LA PAGE (ACCUEIL & CONTEXTE) ---
-st.title("🚀 Observatoire des Défaillances : Analyse & Diagnostic")
+st.title("🚀 Observatoire des Fermetures : Analyse & Diagnostic")
 
 with st.container():
     col_a, col_b = st.columns([2, 1])
