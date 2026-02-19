@@ -13,19 +13,13 @@ def load_s3_file(file_key_name):
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = st.secrets.get(file_key_name)
+    
+
+    file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
 
     if not all([aws_key, aws_secret, bucket_name, file_path]):
-        st.error(f"Configuration AWS incomplète pour {file_key_name}.")
-        st.stop()
-
-    try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        s3_path = f"s3://{bucket_name}/{file_path}"
-        with fs.open(s3_path, mode='rb') as f:
-            return pd.read_parquet(f)
-    except Exception as e:
-        st.error(f"Erreur lors de la lecture de {file_path} : {e}")
+        st.error(f"❌ Configuration AWS incomplète pour {file_key_name}.")
+        st.info("Vérifiez que les Secrets (AWS_ACCESS_KEY_ID, etc.) sont bien configurés dans HF Settings.")
         st.stop()
 
 # --- 3. LOGIQUE DE CHARGEMENT (AVANT LA SIDEBAR) ---
