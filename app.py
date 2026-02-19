@@ -9,17 +9,27 @@ st.set_page_config(page_title="Observatoire Entreprises", layout="wide")
 # --- 2. FONCTION DE CHARGEMENT GÉNÉRIQUE ---
 @st.cache_data
 def load_s3_file(file_key_name):
-
+    # Récupération hybride (HF / Local)
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    
-
     file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
 
     if not all([aws_key, aws_secret, bucket_name, file_path]):
         st.error(f"❌ Configuration AWS incomplète pour {file_key_name}.")
-        st.info("Vérifiez que les Secrets (AWS_ACCESS_KEY_ID, etc.) sont bien configurés dans HF Settings.")
+        st.stop()
+
+    # --- PARTIE À NE PAS OUBLIER : LA LECTURE RÉELLE ---
+    try:
+        # Connexion au système de fichiers S3
+        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+        s3_full_path = f"s3://{bucket_name}/{file_path}"
+        
+        with fs.open(s3_full_path, mode='rb') as f:
+            return pd.read_parquet(f)
+            
+    except Exception as e:
+        st.error(f"Erreur lors de la lecture de {file_path} : {e}")
         st.stop()
 
 # --- 3. LOGIQUE DE CHARGEMENT (AVANT LA SIDEBAR) ---
