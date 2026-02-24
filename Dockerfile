@@ -16,4 +16,4 @@ RUN pip3 install --no-cache-dir -r requirements.txt
 # Port spécifique à Hugging Face
 EXPOSE 7860
 
-ENTRYPOINT ["streamlit", "run", "Présentation.py", "--server.port=7860", "--server.address=0.0.0.0"]
+ENTRYPOINT ["streamlit", "run", "Expertise_et_vision.py", "--server.port=7860", "--server.address=0.0.0.0"]
