@@ -91,11 +91,11 @@ st.divider()
 
 
 # --- Graphique : Top Secteurs ---
-st.subheader("🏭 Top 10 des secteurs les plus touchés")
+st.subheader("🏭 Les 10 secteurs les plus touchés")
 
 st.markdown("""
-Ce "Top 10" présente les codes APE (Activité Principale Exercée) enregistrant le plus grand nombre de fermetures sur la période. 
-Il permet d'identifier les secteurs qui pèsent le plus lourd dans la dynamique de fin d'activité du territoire sélectionné.
+Cette liste présente les codes APE (Activité Principale Exercée) enregistrant le plus grand nombre de fermetures sur la période. 
+Elle permet d'identifier les secteurs qui pèsent le plus lourd dans la dynamique de fin d'activité du territoire sélectionné.
 """)
 
 # 1. Pipeline synthétisé
@@ -162,71 +162,81 @@ Cette vue superpose les probabilités de fermeture selon l'âge pour les secteur
 Elle permet d'identifier les secteurs dont la courbe de risque s'élève plus rapidement ou reste élevée malgré la maturité.
 """)
 
-# 1. Préparation globale des données (plus rapide qu'une boucle sur df_selection)
+st.info("🖱️ **Analyse Comparative :** Sélectionnez un ou plusieurs secteurs pour comparer leurs courbes de risque.")
+
+# 1. Préparation de la liste des secteurs disponibles
 top_secteurs = df_selection['libelle_section_ape'].value_counts().head(10).index.tolist()
 
 if top_secteurs:
-    # Filtrage global et calcul groupé
-    df_filtered = df_selection[
-        (df_selection['libelle_section_ape'].isin(top_secteurs)) & 
-        (df_selection["age_estime"].between(0, 35))
-    ].copy()
-
-    # On calcule toutes les probabilités en une seule opération de groupement
-    df_stats = (
-        df_filtered.groupby(["libelle_section_ape", "age_estime"])["fermeture"]
-        .agg(fermetures="sum", obs="count")
-        .assign(proba=lambda x: (x["fermetures"] / x["obs"]) * 100)
-        .reset_index()
+    # --- MENU DÉROULANT À CHOIX MULTIPLES ---
+    secteurs_choisis = st.multiselect(
+        "🔍 Sélectionnez les secteurs à comparer :", 
+        options=top_secteurs,
+        default=[top_secteurs[0]]  # Par défaut, on affiche le premier de la liste
     )
 
-# --- 2. Création du graphique optimisé ---
-    fig_comp_risk = px.line(
-        df_stats,
-        x="age_estime",
-        y="proba",
-        color="libelle_section_ape",
-        labels={
-            "age_estime": "Âge de l'entreprise (années)",
-            "proba": "Taux de fermeture (%)",
-            "libelle_section_ape": "Secteur"
-        },
-        template="plotly_white",
-        height=600
-    )
+    if secteurs_choisis:
+        # Filtrage des données selon la sélection multiple
+        df_filtered = df_selection[
+            (df_selection['libelle_section_ape'].isin(secteurs_choisis)) & 
+            (df_selection["age_estime"].between(0, 35))
+        ].copy()
 
-    # --- 3. Personnalisation pour une lecture précise ---
-    fig_comp_risk.update_traces(
-        mode="lines",
-        line=dict(width=2.5),
-        hovertemplate="<b>%{fullData.name}</b><br>Âge: %{x} ans<br>Risque: %{y:.1f}%<extra></extra>"
-    )
+        # Calcul groupé par secteur et par âge
+        df_stats = (
+            df_filtered.groupby(["libelle_section_ape", "age_estime"])["fermeture"]
+            .agg(fermetures="sum", obs="count")
+            .assign(proba=lambda x: (x["fermetures"] / x["obs"]) * 100)
+            .reset_index()
+        )
 
-    fig_comp_risk.update_layout(
-        hovermode="closest", 
-        xaxis=dict(showspikes=True, spikemode="across", spikesnap="cursor", spikedash="dot"),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=-0.6, 
-            xanchor="center",
-            x=0.5
-        ),
-        margin=dict(b=150, t=20)
-    )
+        # --- 2. Création du graphique ---
+        fig_comp_risk = px.line(
+            df_stats,
+            x="age_estime",
+            y="proba",
+            color="libelle_section_ape", # Une couleur par secteur choisi
+            labels={
+                "age_estime": "Âge de l'entreprise (années)",
+                "proba": "Taux de fermeture (%)",
+                "libelle_section_ape": "Secteur"
+            },
+            template="plotly_white",
+            height=600
+        )
 
-    st.plotly_chart(fig_comp_risk, use_container_width=True)
+        # --- 3. Personnalisation ---
+        fig_comp_risk.update_traces(
+            mode="lines",
+            line=dict(width=3),
+            hovertemplate="<b>%{fullData.name}</b><br>Âge: %{x} ans<br>Risque: %{y:.1f}%<extra></extra>"
+        )
+
+        fig_comp_risk.update_layout(
+            hovermode="closest",
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=-0.4, 
+                xanchor="center",
+                x=0.5
+            ),
+            margin=dict(t=20, b=100)
+        )
+
+        st.plotly_chart(fig_comp_risk, use_container_width=True)
+    else:
+        st.warning("⚠️ Veuillez sélectionner au moins un secteur dans le menu pour afficher le graphique.")
     
     # --- ANALYSE DYNAMIQUE MÉTIER ---
     st.info("""
-    **💡 Lecture de l'expert :** - Une courbe qui démarre haut indique une forte **mortalité infantile** sectorielle. 
-    - Une courbe qui ne redescend pas avec l'âge indique un secteur **instable**, où l'ancienneté ne protège pas du risque de fermeture.
+    **💡 Lecture de l'expert :**
+    - La pérennité d'une entreprise protège du risque de fermeture.
     """)
     
 else:
     st.info("Données insuffisantes pour générer le comparatif sectoriel.")
 
-st.info("🖱️ **Astuce :** Double-cliquez sur un secteur dans la légende pour l'isoler, ou cliquez une fois pour l'ajouter/masquer.")
 
 st.divider()
 
