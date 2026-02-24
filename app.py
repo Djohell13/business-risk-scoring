@@ -106,23 +106,21 @@ with col1:
     
     st.subheader("Joël TERMONDJIAN")
     st.info("**Expert Bancaire & Data Analyst**")
-    st.write("20 ans d'expertise métier :")
-    st.caption("""
-    - 13 ans Marché des Particuliers
-    - 7 ans Marché des Professionnels
-    """)
+    st.write("20 ans d'expertise bancaire")
 
 with col2:
-    st.markdown("### 🎯 Ma Volonté : Professionnaliser l'Analyse du Risque")
+    st.markdown("### 🎯 Professionnaliser l'Analyse du Risque")
     
     st.markdown("""
-    ### *"Le scoring ne doit plus être une boîte noire, mais un reflet de la réalité du terrain."*
+    ### *"Le scoring doit refléter la réalité du terrain et ne plus être une boîte noire."*
     
-    Après deux décennies au cœur de l'octroi de crédits, j'ai fait un constat sans appel : les outils standards manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise. 
+    Deux décennies au cœur de l'octroi de crédits, j'ai fait un constat sans appel : les outils standards manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise. 
     
-    **Ma mission avec cet Observatoire est double :**
-    1.  **Réhabiliter la sémantique** : Derrière chaque "fermeture", il y a une réalité stratégique ou cyclique. Je refuse le terme générique de "défaillance" pour privilégier une analyse de survie objective.
-    2.  **Démocratiser la donnée haute fidélité** : En exploitant les bilans publics des **SAS et SARL** (80% de notre économie), je mets à votre disposition un outil capable de transformer des données complexes en leviers de décision concrets.
+    Ma mission avec cet Observatoire est de **Démocratiser la donnée haute fidélité** : 
+                
+    - J'exploite les bilans publics des **SAS et SARL** représentant 80% du tissu économique Français, à travers un outil
+    capable de transformer des données complexes en leviers décisionnels limitant les risques.
+
     """)
 
     st.markdown("#### 🔍 Une analyse structurée pour des décisions éclairées :")
@@ -139,7 +137,8 @@ with col2:
         * **Modélisation Prospective** : Ne plus seulement constater, mais projeter le risque à 3 ans.
         """)
 
-    st.warning("🚀 **Engagement de développement** : Ce dashboard n'est que la première étape. Mon ambition est d'y intégrer prochainement un moteur prédictif interactif et une couche d'analyse financière approfondie.")
-    
-    st.divider()
-    st.write("✨ *Je vous invite à explorer cet outil conçu pour les professionnels exigeants.*")
+st.warning("🚀 **Engagement de développement** : Ce dashboard évoluera prochainement avec l'intégration d'un moteur prédictif interactif et d'une couche d'analyse financière approfondie.")
+
+st.divider()
+
+st.write("✨ *Je vous invite à explorer cet outil conçu pour les professionnels exigeants.*")
