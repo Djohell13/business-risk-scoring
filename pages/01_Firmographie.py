@@ -71,40 +71,43 @@ with st.sidebar:
     st.divider()
 
 # --- 3. CONTENU DE LA PAGE (ACCUEIL & CONTEXTE) ---
-st.title("🚀 Observatoire des Fermetures : Analyse & Diagnostic")
+st.title("📊 1. État des lieux & Périmètre")
 
 with st.container():
-    col_a, col_b = st.columns([2, 1])
+    col_a, col_b = st.columns([1, 1], gap="large")
+
     with col_a:
-        st.markdown(f"""
-        ### Bienvenue sur l'outil d'aide à la décision
-        Cet observatoire a été conçu pour décrypter la dynamique économique sur **{label_zone}** en se concentrant sur la **résilience structurelle** des entreprises.
-        
-        **L'objectif :** Comprendre les cycles de défaillance passés pour mieux identifier les signaux faibles de demain.
-        """)
-    with col_b:
+        st.markdown("#### 🛠️ Le Cadre Technique")
         st.info("""
-        **Périmètre de l'étude :**
-        - 🏛️ **Formes :** SAS & SARL
-        - 📄 **Données :** Bilans publics (SIRENE)
-        - 📍 **Zone :** France Entière & DOM
+        **Périmètre d'analyse :**
+        * 🏛️ **Structures :** Focus exclusif sur les **SAS & SARL**.
+        * 📂 **Source :** Données certifiées (Insee / Bilans publics).
+        * 🌍 **Géo :** France Entière & Départements d'Outre-mer.
+        * ⏳ **Profondeur :** Historique complet depuis **2008**.
         """)
 
-# --- SECTION MÉTHODOLOGIE ---
-st.markdown("""
-    <div style="
-        background-color: rgba(70, 130, 180, 0.1); 
-        padding: 20px; 
-        border-radius: 10px; 
-        border-left: 5px solid #4682B4; 
-        margin-bottom: 25px;
-    ">
-        <h4 style="margin-top: 0; color: #4682B4;">🔍 Note Méthodologique</h4>
-        <p>Contrairement aux analyses financières classiques, cet observatoire repose sur un <b>modèle de Diagnostic de Survie</b>. 
-        L'analyse se concentre sur la <b>solidité du profil</b> (âge, structure juridique, taille, secteur) pour isoler les facteurs de risque intrinsèques.</p>
-        <small><i>Ce diagnostic historique sert de base de connaissance au modèle de projection (Page 5).</i></small>
-    </div>
-    """, unsafe_allow_html=True)
+    with col_b:
+        st.markdown("#### 💡 Ma Vision Métier")
+        st.success("""
+        **Pourquoi cette approche ?**
+        * 🎯 **Qualité :** Utilisation des bilans pour filtrer les sociétés actives.
+        * 📉 **Sémantique :** Étude de la **fermeture réelle**, libérée du prisme judiciaire de la défaillance.
+        * ⚖️ **Rigueur :** Une base de données homogène pour des projections fiables.
+        """)
+
+with st.expander("🔍 Méthodologie : L'Analyse de Survie, premier pilier du diagnostic"):
+    st.markdown("""
+    Mon approche repose sur la complémentarité de deux piliers. Actuellement, l'Observatoire exploite le premier : 
+    
+    **1. L'Analyse de Survie (Actif) :** Nous isolons les facteurs de risque liés au profil intrinsèque de l'entreprise :
+    * **La maturité** : Analyse des cycles de vie (mortalité infantile vs structures établies).
+    * **L'inertie sectorielle** : Dynamique de résilience propre à chaque métier.
+    * **La morphologie** : Impact de la forme juridique et du territoire.
+
+    **2. L'Analyse Financière (En cours de développement) :** À terme, l'outil intégrera les ratios de solvabilité et de rentabilité pour affiner le scoring. 
+    
+    *Ce diagnostic de profil constitue la base de connaissance du modèle de projection (Page 5).*
+    """)
 
 st.divider()
 
@@ -127,7 +130,7 @@ else:
 df_fermes = df_selection[df_selection["fermeture"] == 1]
 total_fermetures = len(df_fermes)
 
-# TAUX JUDICIEUX : Taux de défaillance ANNUEL moyen
+# TAUX judicieux : Taux de défaillance ANNUEL moyen
 
 taux_annuel = (df_selection["fermeture"].mean() * 100) / nb_annees
 age_moyen = df_fermes["age_estime"].mean() if total_fermetures > 0 else 0
@@ -143,7 +146,7 @@ with col1:
     st.metric("Total Fermetures", f"{total_fermetures:,}".replace(",", " "), 
               help=f"Nombre total de cessations enregistrées sur {int(nb_annees)} ans.")
 with col2:
-    st.metric("Taux de Défaillance Annuel", f"{taux_annuel:.2f} %", 
+    st.metric("Taux de Fermeture Annuel", f"{taux_annuel:.2f} %", 
               help="Moyenne annuelle du taux de fermeture sur la période.")
 with col3:
     st.metric("Âge moyen au dépôt", f"{age_moyen:.1f} ans")
@@ -153,14 +156,37 @@ st.divider()
 # --- 5. GRAPHIQUES ---
 
 # Graphique 1 : Âge
-st.subheader("🕰️ Analyse de la survie selon l'âge")
+st.subheader("🕰️ Répartition des âges : Entreprises actives vs fermées")
+st.markdown("""
+Cette analyse compare l'âge des sociétés actuellement en activité avec l'âge qu'avaient les sociétés disparues au moment de leur fermeture. 
+""")
+
+# Préparation des données
 df_plot = df_selection.assign(Statut = df_selection["fermeture"].map({0: "Ouvertes", 1: "Fermées"}))
+
 fig_age = px.histogram(
-    df_plot, x="age_estime", color="Statut", barmode="group",
+    df_plot, 
+    x="age_estime", 
+    color="Statut", 
+    barmode="group",
     color_discrete_map={"Ouvertes": "#2ecc71", "Fermées": "#e74c3c"}, 
     category_orders={"Statut": ["Ouvertes", "Fermées"]},
-    template='plotly_white', height=450
+    labels={"age_estime": "Âge", "count": "Total", "Statut": "État"}, 
+    template='plotly_white', 
+    height=450
 )
+
+# On force la mise à jour des titres d'axes et du format du hover
+fig_age.update_layout(
+    xaxis_title="Âge de la société",
+    yaxis_title="Nombre de sociétés (Total)",
+    legend_title_text="État de la société",
+    hovermode="x unified"
+)
+
+# Correction du hovertemplate pour afficher "Total" au lieu de "count"
+fig_age.update_traces(hovertemplate="Total : %{y}")
+
 st.plotly_chart(fig_age, use_container_width=True)
 
 st.markdown(f"""
@@ -175,7 +201,14 @@ st.markdown(f"""
 st.divider()
 
 # Graphique 2 : Probabilité
-st.subheader("📈 Courbe de risque : Probabilité de fermeture par âge")
+st.subheader("📈 Dynamique du risque : Taux de fermeture par âge")
+
+st.markdown("""
+Ce graphique mesure la **fragilité relative** des entreprises. 
+Il répond à la question : *Si mon entreprise a X ans, quel est son risque statistique de fermer dans l'année ?*
+""")
+
+# Calcul des données
 df_age_events = (
     df_selection.loc[df_selection["age_estime"].ge(0)]
     .assign(age_estime=lambda x: x["age_estime"].astype(int))
@@ -188,14 +221,34 @@ df_age_events = df_age_events[df_age_events["age_estime"] <= 35]
 
 fig_proba = go.Figure()
 fig_proba.add_trace(go.Scatter(
-    x=df_age_events["age_estime"], y=df_age_events["proba_fermeture"],
-    mode="lines+markers", line=dict(width=3, color='#e67e22')
+    x=df_age_events["age_estime"], 
+    y=df_age_events["proba_fermeture"],
+    mode="lines+markers", 
+    line=dict(width=3, color='#e67e22'),
+    name="Risque de fermeture",
+    hovertemplate="Âge : %{x} ans<br>Risque : %{y:.2f}%<extra></extra>" 
 ))
-fig_proba.update_layout(template="plotly_white", height=450, xaxis_title="Âge (ans)", yaxis_title="Proba (%)")
+
+fig_proba.update_layout(
+    template="plotly_white", 
+    height=450, 
+    xaxis_title="Âge de l'entreprise (en années)", 
+    yaxis_title="Taux de fermeture (%)",
+    hovermode="x"
+)
+
 st.plotly_chart(fig_proba, use_container_width=True)
 
+st.divider()
+
 # Graphique 3 : Mensuel
-st.subheader("📅 Comparaison mensuelle des défaillances (2023-2025)")
+st.subheader("📅 Dynamique mensuelle et comparaison annuelle")
+
+st.markdown("""
+Cette analyse permet de visualiser si les fermetures s'accélèrent ou ralentissent d'un mois sur l'autre par rapport aux années précédentes. 
+Les pourcentages affichés au-dessus des barres indiquent la **variation annuelle** (ex: comparaison de Mars 2025 vs Mars 2024).
+""")
+
 df_comp = df_selection[(df_selection["fermeture"] == 1) & (df_selection["Date_fermeture_finale"].notna())].copy()
 
 if not df_comp.empty:
@@ -204,17 +257,56 @@ if not df_comp.empty:
         .query("Année >= 2023")
         .pivot_table(index="Mois", columns="Année", values="fermeture", aggfunc="count", fill_value=0)
     )
+    
+    # Calcul des variations en pourcentage d'une année sur l'autre
     df_pct = df_pivot.pct_change(axis=1).fillna(0) * 100
     mois_labels = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"]
     
     fig_comp = go.Figure()
     for year in df_pivot.columns:
         fig_comp.add_trace(go.Bar(
-            x=mois_labels[:len(df_pivot)], y=df_pivot[year], name=str(year),
-            text=[f"{v:+.1f}%" if year != df_pivot.columns[0] else "" for v in df_pct[year]],
-            textposition='outside'
+            x=mois_labels[:len(df_pivot)], 
+            y=df_pivot[year], 
+            name=f"Année {year}",
+            text=[f"{v:+.1f}%" if year != df_pivot.columns[0] and v != 0 else "" for v in df_pct[year]],
+            textposition='outside',
+            hovertemplate=f"<b>Année {year}</b><br>Mois: %{{x}}<br>Fermetures: %{{y}}<extra></extra>"
         ))
-    fig_comp.update_layout(barmode='group', template='plotly_white', height=500)
+        
+    fig_comp.update_layout(
+        barmode='group', 
+        template='plotly_white', 
+        height=500,
+        xaxis_title="Mois de l'année",
+        yaxis_title="Nombre de fermetures",
+        legend_title_text="Période",
+        margin=dict(t=50)
+    )
     st.plotly_chart(fig_comp, use_container_width=True)
-else:
-    st.info("Données mensuelles insuffisantes pour cette sélection.")
+
+    # --- ANALYSE DYNAMIQUE MÉTIER ---
+
+    mois_max = df_pivot.mean(axis=1).idxmax()
+    nom_mois_max = mois_labels[mois_max - 1]
+    
+    st.markdown(f"#### 🔍 Analyse de l'expert")
+    
+    if nom_mois_max == "Déc":
+        st.success(f"""
+        **Observation :** On constate une concentration des fermetures en **Décembre**. 
+        D'un point de vue métier, cela confirme une corrélation forte avec la **clôture des exercices comptables**. 
+        Plutôt que des défaillances subies, cela traduit souvent des **cessations d'activité organisées** et des fins de cycles de vie "propres".
+        """)
+    else:
+        st.info(f"""
+        **Observation :** Le pic de fermeture se situe actuellement en **{nom_mois_max}**. 
+        Si ce pic s'écarte de la fin d'année civile (Décembre), il peut traduire des tensions conjoncturelles spécifiques 
+        ou des vagues de radiations administratives.
+        """)
+
+st.markdown(
+    "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
+    "Source : Base SIRENE & Bilans Publics | Focus méthodologique : SAS & SARL | Analyse consolidée 2024."
+    "</div>", 
+    unsafe_allow_html=True
+)
