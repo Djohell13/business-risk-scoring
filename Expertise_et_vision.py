@@ -91,6 +91,10 @@ with st.sidebar:
 # --- 5. CONTENU DE LA PAGE ---
 st.title("🚀 Observatoire des Fermetures d'Entreprises")
 
+st.subheader("La donnée haute fidélité pour une analyse de risque sans angle mort.")
+
+st.divider()
+
 # Tentative de chargement de la photo
 user_photo = load_s3_image("AWS_MY_PHOTO_PATH")
 
@@ -120,7 +124,6 @@ with col2:
                 
     - J'exploite les bilans publics des **SAS et SARL** représentant 80% du tissu économique Français, à travers un outil
     capable de transformer des données complexes en leviers décisionnels limitant les risques.
-
     """)
 
     st.markdown("#### 🔍 Une analyse structurée pour des décisions éclairées :")
@@ -137,7 +140,7 @@ with col2:
         * **Modélisation Prospective** : Ne plus seulement constater, mais projeter le risque à 3 ans.
         """)
 
-st.warning("🚀 **Engagement de développement** : Ce dashboard évoluera prochainement avec l'intégration d'un moteur prédictif interactif et d'une couche d'analyse financière approfondie.")
+st.warning("🚀 **Engagement de développement** : Evolution prochaine avec l'intégration d'un moteur prédictif interactif et d'une couche d'analyse financière approfondie.")
 
 st.divider()
 
