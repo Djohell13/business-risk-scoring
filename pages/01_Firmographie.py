@@ -47,9 +47,7 @@ else:
 
 # --- 2. FILTRES SIDEBAR ---
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    st.write("Personnalisez l'affichage")
-    st.divider() 
+    st.header("📍 Choix du périmètre géographique :")
     
     dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].unique().tolist())
     dept_sel = st.selectbox(
@@ -67,7 +65,7 @@ with st.sidebar:
         label_zone = f"le département {dept_sel}"
         count_ent = len(df_selection)
 
-    st.caption(f"📍 Périmètre : {count_ent:,} établissements".replace(',', ' '))
+    st.caption(f"🌍 Périmètre : {count_ent:,} établissements".replace(',', ' '))
     st.divider()
 
 # --- 3. CONTENU DE LA PAGE (ACCUEIL & CONTEXTE) ---

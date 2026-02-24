@@ -48,10 +48,7 @@ else:
 
 # --- 2. FILTRES SIDEBAR ---
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    st.write("Personnalisez l'affichage des données")
-    st.divider() 
-    st.subheader("📍 Périmètre Géographique")
+    st.header("📍 Choix du périmètre géographique :")
     
     # Préparation des options
     dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].unique().tolist())
