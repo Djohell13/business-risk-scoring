@@ -83,17 +83,22 @@ else:
     label_zone = f"le département {dept_sel}"
 
 # Rappel visuel en haut de la page principale
-st.header("📊 Diagnostic Territorial National")
-st.markdown(f"🚩 **Périmètre actuel :** :blue[{label_zone}]")
+st.title("📊 2. Les Secteurs d'Activité")
 
 # 4. TITRE ET KPIs
 
 st.divider()
 
 
+# --- Graphique : Top Secteurs ---
 st.subheader("🏭 Top 10 des secteurs les plus touchés")
 
-# 1. Pipeline synthétisé : Filtrage -> Comptage -> Merge -> Label
+st.markdown("""
+Ce "Top 10" présente les codes APE (Activité Principale Exercée) enregistrant le plus grand nombre de fermetures sur la période. 
+Il permet d'identifier les secteurs qui pèsent le plus lourd dans la dynamique de fin d'activité du territoire sélectionné.
+""")
+
+# 1. Pipeline synthétisé
 top_ape = (
     df_selection[df_selection["fermeture"] == 1]["code_ape"]
     .value_counts()
@@ -113,7 +118,8 @@ if not top_ape.empty:
         orientation='h',
         text="nb_fermetures",
         template='plotly_white',
-        color_discrete_sequence=['firebrick']
+        color_discrete_sequence=['firebrick'],
+        labels={"nb_fermetures": "Nombre de fermetures", "label": "Secteur (APE)"}
     )
 
     # 3. Ajustements Layout
@@ -121,85 +127,119 @@ if not top_ape.empty:
     
     fig_sectors.update_traces(
         textposition='outside',
-        cliponaxis=False
+        cliponaxis=False,
+        hovertemplate="<b>%{y}</b><br>Fermetures : %{x}<extra></extra>"
     )
 
     fig_sectors.update_layout(
         height=500,
-        xaxis=dict(range=[0, val_max * 1.2]),
-        xaxis_title="Nombre de fermetures",
+        xaxis=dict(range=[0, val_max * 1.2], title="Nombre de fermetures"),
         yaxis_title=None,
-        margin=dict(l=250, r=50),
+        margin=dict(l=50, r=50),
     )
 
     fig_sectors.update_yaxes(autorange="reversed")
 
     st.plotly_chart(fig_sectors, use_container_width=True)
+
+    # --- ANALYSE DYNAMIQUE MÉTIER ---
+    top_secteur_nom = top_ape.iloc[0]["libelle_section_ape"]
+    st.info(f"""
+    **🔍 Note de l'expert :** Le secteur **{top_secteur_nom}** apparaît en tête des fermetures. 
+    En analyse de risque, il convient de mettre ce chiffre en perspective avec le nombre total d'entreprises créées dans ce même secteur : 
+    certains domaines à fort turn-over affichent toujours des volumes élevés sans pour autant être en crise.
+    """)
+
 else:
     st.info("Aucune fermeture enregistrée pour cette sélection.")
 
 st.divider()
 
-st.subheader("⚖️ Comparatif du risque de fermeture par secteur sur les 10 secteurs les plus touchés")
+st.subheader("⚖️ Comparatif du risque de fermeture par secteur")
 
-# 1. Sélectionner les secteurs les plus représentés dans la sélection actuelle
+st.markdown("""
+Cette vue superpose les probabilités de fermeture selon l'âge pour les secteurs les plus représentés. 
+Elle permet d'identifier les secteurs dont la courbe de risque s'élève plus rapidement ou reste élevée malgré la maturité.
+""")
 
+# 1. Préparation globale des données (plus rapide qu'une boucle sur df_selection)
 top_secteurs = df_selection['libelle_section_ape'].value_counts().head(10).index.tolist()
 
 if top_secteurs:
-    fig_comp_risk = go.Figure()
+    # Filtrage global et calcul groupé
+    df_filtered = df_selection[
+        (df_selection['libelle_section_ape'].isin(top_secteurs)) & 
+        (df_selection["age_estime"].between(0, 35))
+    ].copy()
 
-    for secteur in top_secteurs:
+    # On calcule toutes les probabilités en une seule opération de groupement
+    df_stats = (
+        df_filtered.groupby(["libelle_section_ape", "age_estime"])["fermeture"]
+        .agg(fermetures="sum", obs="count")
+        .assign(proba=lambda x: (x["fermetures"] / x["obs"]) * 100)
+        .reset_index()
+    )
 
-        df_secteur = (
-            df_selection[df_selection["libelle_section_ape"] == secteur]
-            .loc[df_selection["age_estime"].between(0, 35)]
-            .groupby("age_estime")["fermeture"]
-            .agg(fermetures="sum", obs="count")
-            .assign(proba=lambda x: (x["fermetures"] / x["obs"]) * 100)
-            .reset_index()
-        )
+# --- 2. Création du graphique optimisé ---
+    fig_comp_risk = px.line(
+        df_stats,
+        x="age_estime",
+        y="proba",
+        color="libelle_section_ape",
+        labels={
+            "age_estime": "Âge de l'entreprise (années)",
+            "proba": "Taux de fermeture (%)",
+            "libelle_section_ape": "Secteur"
+        },
+        template="plotly_white",
+        height=600
+    )
 
-        fig_comp_risk.add_trace(go.Scatter(
-            x=df_secteur["age_estime"],
-            y=df_secteur["proba"],
-            mode="lines",
-            name=secteur,
-            line=dict(width=2.5),
-            hovertemplate="<b>" + secteur + "</b><br>Âge: %{x} ans<br>Risque: %{y:.1f}%<extra></extra>"
-        ))
+    # --- 3. Personnalisation pour une lecture précise ---
+    fig_comp_risk.update_traces(
+        mode="lines",
+        line=dict(width=2.5),
+        hovertemplate="<b>%{fullData.name}</b><br>Âge: %{x} ans<br>Risque: %{y:.1f}%<extra></extra>"
+    )
 
     fig_comp_risk.update_layout(
-        xaxis_title="Âge de l'entreprise (années)",
-        yaxis_title="Probabilité de fermeture (%)",
-        template="plotly_white",
-        hovermode="x unified",
+        hovermode="closest", 
+        xaxis=dict(showspikes=True, spikemode="across", spikesnap="cursor", spikedash="dot"),
         legend=dict(
-            orientation="h", 
+            orientation="h",
             yanchor="bottom",
-            y=-0.4,
+            y=-0.6, 
             xanchor="center",
             x=0.5
         ),
-        height=600,
-        margin=dict(b=100)
+        margin=dict(b=150, t=20)
     )
 
     st.plotly_chart(fig_comp_risk, use_container_width=True)
+    
+    # --- ANALYSE DYNAMIQUE MÉTIER ---
+    st.info("""
+    **💡 Lecture de l'expert :** - Une courbe qui démarre haut indique une forte **mortalité infantile** sectorielle. 
+    - Une courbe qui ne redescend pas avec l'âge indique un secteur **instable**, où l'ancienneté ne protège pas du risque de fermeture.
+    """)
+    
 else:
     st.info("Données insuffisantes pour générer le comparatif sectoriel.")
 
-st.info("🖱️ **Astuce :** Vous pouvez double-cliquer sur la légende pour isoler un secteur d'activité en particulier.")
+st.info("🖱️ **Astuce :** Double-cliquez sur un secteur dans la légende pour l'isoler, ou cliquez une fois pour l'ajouter/masquer.")
 
 st.divider()
 
-# ----- Graph 5
-
+# ----- Graph 5 : Heatmap Temporelle
 st.subheader("🌡️ Heatmap : Intensité des fermetures par mois (2024)")
+
+st.markdown("""
+Cette vue permet d'identifier les **pics d'activité de fermeture** au cours de l'année. Elle est idéale pour corréler les fins d'activité avec des événements saisonniers ou fiscaux.
+""")
 
 mois_labels = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"]
 
-# Identifier les 10 secteurs les plus touchés (basé sur la sélection de région)
+# 1. Sélection des secteurs leaders
 top_10_secteurs = (
     df_selection[df_selection["fermeture"] == 1]["libelle_section_ape"]
     .value_counts()
@@ -208,7 +248,6 @@ top_10_secteurs = (
 )
 
 if top_10_secteurs:
-
     df_heatmap = (
         df_selection[
             (df_selection["fermeture"] == 1) & 
@@ -222,22 +261,20 @@ if top_10_secteurs:
     )
 
     if not df_heatmap.empty:
-
+        # 2. Pivot et réindexation pour garantir les 12 mois
         df_pivot_top = df_heatmap.pivot(
             index="libelle_section_ape", 
             columns="Mois_num", 
             values="Nb_Fermetures"
         ).fillna(0)
 
-        for m in range(1, 13):
-            if m not in df_pivot_top.columns:
-                df_pivot_top[m] = 0
-        df_pivot_top = df_pivot_top.reindex(columns=range(1, 13))
+        # On s'assure que les 12 mois sont présents pour ne pas déformer la carte
+        df_pivot_top = df_pivot_top.reindex(columns=range(1, 13), fill_value=0)
 
-        # Création du graphique
+        # 3. Création du graphique avec échelle de couleur "Chaleur"
         fig_heat = px.imshow(
             df_pivot_top,
-            labels=dict(x="Mois", y="Secteur", color="Fermetures"),
+            labels=dict(x="Mois de l'année", y="Secteur d'activité", color="Fermetures"),
             x=mois_labels, 
             color_continuous_scale="YlOrRd",
             aspect="auto",
@@ -248,19 +285,33 @@ if top_10_secteurs:
             height=600,
             xaxis_title=None,
             yaxis_title=None,
-            margin=dict(l=200)
+            margin=dict(l=200, b=50),
+            coloraxis_showscale=False
         )
 
         st.plotly_chart(fig_heat, use_container_width=True)
-    else:
-        st.info("Pas assez de données pour générer la Heatmap 2024 sur cette sélection.")
-else:
-    st.warning("Aucune donnée disponible.")
 
-    st.markdown("---")
+        # --- ANALYSE DYNAMIQUE MÉTIER ---
+
+        max_val = df_pivot_top.max().max()
+        
+        st.info(f"""
+        **🔍 Analyse de la concentration des risques :**
+        - Les zones **rouges** identifient une forte **concentration de fermetures** (pic à {int(max_val)} unités). 
+        - Une **lecture horizontale** (par secteur) permet de détecter une fragilité structurelle persistante sur l'année.
+        - Une **lecture verticale** (par mois) met en évidence une saisonnalité marquée, souvent corrélée aux échéances fiscales ou aux cycles de gestion annuels.
+        """)
+
+    else:
+        st.info("ℹ️ Pas assez de données pour générer la Heatmap 2024 sur cette sélection.")
+else:
+    st.warning("⚠️ Aucune donnée disponible pour les secteurs sélectionnés.")
+
+st.divider()
+
 st.markdown(
     "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
-    "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
+    "Source : Base SIRENE & Bilans Publics | Focus méthodologique : SAS & SARL | Analyse consolidée 2024."
     "</div>", 
     unsafe_allow_html=True
 )
