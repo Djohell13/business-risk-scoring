@@ -77,29 +77,29 @@ with st.container():
     col_a, col_b = st.columns([1, 1], gap="large")
 
     with col_a:
-        st.markdown("#### 🛠️ Le Cadre Technique")
+        st.markdown("#### 🛠️ Cadre Technique")
         st.info("""
         **Périmètre d'analyse :**
-        * 🏛️ **Structures :** Focus exclusif sur les **SAS & SARL**.
-        * 📂 **Source :** Données certifiées (Insee / Bilans publics).
-        * 🌍 **Géo :** France Entière & Départements d'Outre-mer.
-        * ⏳ **Profondeur :** Historique complet depuis **2008**.
+        * 🏛️ **Structures :** Focus sur les **SAS & SARL (80% des Entreprises en France**.
+        * 📂 **Source :** Données Insee / Bilans publics.
+        * 🌍 **Géo :** France Métropolitaine & Départements d'Outre-mer.
+        * ⏳ **Profondeur :** Historique depuis **2008**.
         """)
 
     with col_b:
-        st.markdown("#### 💡 Ma Vision Métier")
+        st.markdown("#### 💡 Vision Métier")
         st.success("""
-        **Pourquoi cette approche ?**
-        * 🎯 **Qualité :** Utilisation des bilans pour filtrer les sociétés actives.
-        * 📉 **Sémantique :** Étude de la **fermeture réelle**, libérée du prisme judiciaire de la défaillance.
-        * ⚖️ **Rigueur :** Une base de données homogène pour des projections fiables.
+        **Une approche holistique :**
+        * 🎯 **Données qualifiée :** Base INSEE contrôlée via Pappers.
+        * ⚖️ **Rigueur :** Bases de données homogène pour des projections fiables.
+        * 📉 **Sémantique :** Étude des **causes de fermeture**.
         """)
 
-with st.expander("🔍 Méthodologie : L'Analyse de Survie, premier pilier du diagnostic"):
+with st.expander("🔍 Méthodologie : Mon approche repose sur la complémentarité de deux piliers."):
     st.markdown("""
-    Mon approche repose sur la complémentarité de deux piliers. Actuellement, l'Observatoire exploite le premier : 
+    Actuellement, l'Observatoire exploite le premier : 
     
-    **1. L'Analyse de Survie (Actif) :** Nous isolons les facteurs de risque liés au profil intrinsèque de l'entreprise :
+    **1. L'Analyse de Survie (Actif) :** J'isole les facteurs de risque liés au profil intrinsèque de l'entreprise :
     * **La maturité** : Analyse des cycles de vie (mortalité infantile vs structures établies).
     * **L'inertie sectorielle** : Dynamique de résilience propre à chaque métier.
     * **La morphologie** : Impact de la forme juridique et du territoire.
@@ -108,8 +108,6 @@ with st.expander("🔍 Méthodologie : L'Analyse de Survie, premier pilier du di
     
     *Ce diagnostic de profil constitue la base de connaissance du modèle de projection (Page 5).*
     """)
-
-st.divider()
 
 df_selection["Date_fermeture_finale"] = pd.to_datetime(df_selection["Date_fermeture_finale"], errors='coerce')
 
@@ -137,8 +135,10 @@ age_moyen = df_fermes["age_estime"].mean() if total_fermetures > 0 else 0
 
 
 # --- 3. AFFICHAGE DES KPI ---
-st.subheader(f"📊 État des lieux : {label_zone}")
+st.subheader(f"📊 Etat des lieux :")
+st.markdown(f"🗺️ Choix du périmètre géographique (menu de gauche) : {label_zone}")
 st.markdown(f"🗓️ **Période d'analyse :** {periode_label} ({int(nb_annees)} ans)")
+
 
 col1, col2, col3 = st.columns(3)
 
@@ -156,7 +156,7 @@ st.divider()
 # --- 5. GRAPHIQUES ---
 
 # Graphique 1 : Âge
-st.subheader("🕰️ Répartition des âges : Entreprises actives vs fermées")
+st.subheader("🕰️ Analyse de la pérennité : Entreprises actives vs fermées")
 st.markdown("""
 Cette analyse compare l'âge des sociétés actuellement en activité avec l'âge qu'avaient les sociétés disparues au moment de leur fermeture. 
 """)
@@ -205,7 +205,7 @@ st.subheader("📈 Dynamique du risque : Taux de fermeture par âge")
 
 st.markdown("""
 Ce graphique mesure la **fragilité relative** des entreprises. 
-Il répond à la question : *Si mon entreprise a X ans, quel est son risque statistique de fermer dans l'année ?*
+Il répond à la question : *Si l'entreprise a X années, quel est son risque statistique de fermer dans l'année ?*
 """)
 
 # Calcul des données
@@ -282,7 +282,7 @@ if not df_comp.empty:
         legend_title_text="Période",
         margin=dict(t=50)
     )
-    st.plotly_chart(fig_comp, use_container_width=True)
+
 
     # --- ANALYSE DYNAMIQUE MÉTIER ---
 
@@ -303,6 +303,8 @@ if not df_comp.empty:
         Si ce pic s'écarte de la fin d'année civile (Décembre), il peut traduire des tensions conjoncturelles spécifiques 
         ou des vagues de radiations administratives.
         """)
+
+    st.plotly_chart(fig_comp, use_container_width=True)
 
 st.markdown(
     "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
