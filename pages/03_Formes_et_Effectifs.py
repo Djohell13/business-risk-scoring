@@ -86,83 +86,67 @@ else:
     df_selection = df[df["Code du département de l'établissement"] == dept_sel]
     label_zone = f"le département {dept_sel}"
 
-# Rappel visuel en haut de la page principale
-st.header("📊 Diagnostic Territorial National")
-st.markdown(f"🚩 **Périmètre actuel :** :blue[{label_zone}]")
+# --- 3. Les Formes Juridiques ---
+st.title("📊 3. Formes Juridiques et Effectifs")
+
+st.markdown("""
+Analyse de la répartition structurelle du parc : typologie des statuts et poids des effectifs salariés.
+""")
+
 st.divider()
 
-# ------- Graph 1 
+# --- PARTIE 1 : FORMES JURIDIQUES ---
 
-# 1. Configuration
+st.subheader("⚖️ Les Fermetures : SARL vs SAS")
+
 mapping = {5499: "SARL", 5710: "SAS"}
 color_map = {"SARL": "#1f77b4", "SAS": "#ff7f0e"}
 
-# 2. Préparation des données sur la sélection filtrée
 def get_counts(filter_condition=None):
-
     base = df_selection[df_selection["Catégorie juridique de l'unité légale"].isin([5499, 5710])]
-    
     if filter_condition is not None:
         base = base[base["fermeture"] == filter_condition]
-    
     counts = base["Catégorie juridique de l'unité légale"].map(mapping).value_counts()
     return counts.sort_index()
 
 data_list = [get_counts(), get_counts(0), get_counts(1)]
-titles = ["Répartition Totale", "Sociétés Ouvertes", "Sociétés Fermées"]
+titles = ["Parc Total", "Sociétés Ouvertes", "Sociétés Fermées"]
 
-# 3. Création de la figure
-fig = make_subplots(
-    rows=1, cols=3, 
-    specs=[[{'type':'domain'}]*3],
-    subplot_titles=titles
-)
+fig_pie = make_subplots(rows=1, cols=3, specs=[[{'type':'domain'}]*3], subplot_titles=titles)
 
 for i, data in enumerate(data_list, 1):
     if not data.empty:
-        fig.add_trace(
+        fig_pie.add_trace(
             go.Pie(
-                labels=data.index, 
-                values=data.values, 
-                marker=dict(colors=[color_map[l] for l in data.index]),
-                textinfo='percent+label',
-                hole=0.4,
-            ), 
-            row=1, col=i
+                labels=data.index, values=data.values, 
+                marker=dict(colors=[color_map.get(l, "gray") for l in data.index]),
+                textinfo='percent', hole=0.4,
+                hovertemplate="<b>%{label}</b><br>Volume : %{value}<extra></extra>"
+            ), row=1, col=i
         )
 
-fig.update_layout(
-    title_text="⚖️ Comparaison Structurelle SARL vs SAS",
-    width=1100,
-    height=450,
-    showlegend=True,
-    legend=dict(orientation="h", yanchor="bottom", y=-0.1, xanchor="center", x=0.5)
-)
+fig_pie.update_layout(height=500, showlegend=True, legend=dict(orientation="h", y=-0.1, x=0.5, xanchor="center"))
+st.plotly_chart(fig_pie, use_container_width=True)
 
-# 4. Affichage dans Streamlit
-st.plotly_chart(fig, use_container_width=True)
+# --- ANALYSE DYNAMIQUE MÉTIER ---
+
+total_fermees = data_list[2].sum()
+if total_fermees > 0:
+    pct_sas_fermees = (data_list[2].get("SAS", 0) / total_fermees) * 100
+    pct_sarl_fermees = (data_list[2].get("SARL", 0) / total_fermees) * 100
+    
+    st.info(f"""
+    **🔍 Lecture de l'expert :**
+    - Sur l'échantillon des fermetures, la **{'SAS' if pct_sas_fermees > pct_sarl_fermees else 'SARL'}** représente {max(pct_sas_fermees, pct_sarl_fermees):.1f}% des arrêts d'activité.
+    - **Le point d'attention :** Comparez le graphique "Sociétés Fermées" au "Parc Total". Si la proportion d'un statut augmente significativement dans le cercle des fermetures, cela peut indiquer une plus grande vulnérabilité intrinsèque de cette forme juridique.
+    """)
 
 st.divider()
 
-# ----- Graph 2 
+# --- PARTIE 2 : EFFECTIFS ---
+st.subheader("👥 Les Fermetures en fonction de l'effectif de l'Entreprise")
 
-# 1. Préparation des données
-
-order = sorted(df_selection["Tranche_effectif_num"].unique())
-
-def get_effectif_counts(filter_condition=None):
-
-    base = df_selection.copy()
-    if filter_condition is not None:
-        base = base[base["fermeture"] == filter_condition]
-    
-    # Comptage par tranche avec réindexation pour garder l'ordre numérique
-    counts = base["Tranche_effectif_num"].value_counts().reindex(order, fill_value=0)
-    return counts
-
-eff_data_list = [get_effectif_counts(), get_effectif_counts(0), get_effectif_counts(1)]
-eff_titles = ["Effectifs : Répartition Totale", "Sociétés Ouvertes", "Sociétés Fermées"]
-
+# 1. Configuration des labels pour la lecture métier
 tranche_map = {
     "0": "0 salarié",
     "1": "1 à 2 salariés",
@@ -170,8 +154,19 @@ tranche_map = {
     "6": "6 à 9 salariés",
     "10": "10 à 19 salariés",
     "20": "20 à 49 salariés",
-
 }
+
+order = sorted(df_selection["Tranche_effectif_num"].unique())
+
+def get_effectif_counts(filter_condition=None):
+    base = df_selection.copy()
+    if filter_condition is not None:
+        base = base[base["fermeture"] == filter_condition]
+    counts = base["Tranche_effectif_num"].value_counts().reindex(order, fill_value=0)
+    return counts
+
+eff_data_list = [get_effectif_counts(), get_effectif_counts(0), get_effectif_counts(1)]
+eff_titles = ["Parc Total", "Sociétés Ouvertes", "Sociétés Fermées"]
 
 # 2. Création de la figure
 fig_eff = make_subplots(
@@ -184,7 +179,6 @@ colors_scale = px.colors.sequential.Blues_r
 
 for i, data in enumerate(eff_data_list, 1):
     if not data.empty and data.sum() > 0:
-
         labels_lisibles = [tranche_map.get(str(x), f"Tranche {x}") for x in data.index]
         
         fig_eff.add_trace(
@@ -194,79 +188,41 @@ for i, data in enumerate(eff_data_list, 1):
                 marker=dict(colors=colors_scale),
                 textinfo='percent',
                 hole=0.4,
-                hovertemplate="<b>%{label}</b><br>Nombre: %{value}<br>Part: %{percent}<extra></extra>"
+                hovertemplate="<b>%{label}</b><br>Volume: %{value}<br>Part: %{percent}<extra></extra>"
             ), 
             row=1, col=i
         )
 
-# 3. Layout
+# 3. Layout et ajustements
 fig_eff.update_layout(
-    title_text="👥 Analyse par Taille d'Entreprise (Tranches d'effectifs)",
-    width=1100,
-    height=550,
-    legend_title="Détail des tranches",
+    height=500,
+    legend_title="Tranches d'effectifs :",
     legend=dict(
         orientation="h", 
         yanchor="bottom", 
-        y=-0.3,
+        y=-0.25,
         xanchor="center", 
         x=0.5
-    )
+    ),
+    margin=dict(t=80, b=100)
 )
 
 st.plotly_chart(fig_eff, use_container_width=True)
 
+# --- ANALYSE DYNAMIQUE MÉTIER ---
+
+counts_fermes = eff_data_list[2]
+if not counts_fermes.empty and counts_fermes.sum() > 0:
+    tpe_fermes = counts_fermes.loc[counts_fermes.index.isin([0, 1])].sum()
+    part_tpe = (tpe_fermes / counts_fermes.sum()) * 100
+    
+    st.info(f"""
+    **🔍 Note descriptive :** Les petites structures (0 à 2 salariés) représentent **{part_tpe:.1f}%** des fermetures sur cette sélection. 
+    Cette donnée permet de mesurer si l'attrition concerne majoritairement l'auto-emploi ou si elle touche des structures ayant un impact social plus large (employeurs).
+    """)
+
 st.divider()
 
-# 1. Calcul du taux sur la SELECTION filtrée
-df_size_risk = (
-    df_selection.groupby("Tranche_effectif_num")
-    .agg(
-        total=("fermeture", "size"),
-        nb_fermes=("fermeture", "sum")
-    )
-    .reset_index()
-)
-
-# Calcul du taux
-df_size_risk["taux_fermeture"] = (df_size_risk["nb_fermes"] / df_size_risk["total"] * 100).round(2)
-
-# MODIFICATION : On remplace les codes par les noms lisibles pour l'axe X
-df_size_risk["label_effectif"] = df_size_risk["Tranche_effectif_num"].astype(str).map(tranche_map)
-
-# 2. Visualisation
-fig_risk = px.bar(
-    df_size_risk,
-    x="label_effectif",
-    y="taux_fermeture",
-    text="taux_fermeture",
-    title="⚡ Répartition des fermetures selon le nombre de salariés",
-    labels={"label_effectif": "Taille de l'entreprise", "taux_fermeture": "Taux de fermeture (%)"},
-    color="taux_fermeture",
-    color_continuous_scale="Reds"
-)
-
-# Réglage de l'échelle pour éviter que le texte du haut soit coupé
-max_taux = df_size_risk["taux_fermeture"].max() if not df_size_risk.empty else 100
-
-fig_risk.update_traces(
-    texttemplate='%{text}%', 
-    textposition='outside',
-    cliponaxis=False 
-)
-
-fig_risk.update_layout(
-    xaxis_type='category',
-    yaxis=dict(range=[0, max_taux * 1.2]),
-    width=900,  
-    height=700,
-    showlegend=False
-)
-
-# 4. Affichage Streamlit
-st.plotly_chart(fig_risk, use_container_width=True)
-
-st.markdown("---")
 st.markdown(
     "<div style='text-align: center; color: gray; font-size: 0.8em;'>"
     "Source : Base SIRENE & Bilans Publics | Méthodologie limitée aux formes juridiques SAS et SARL."
