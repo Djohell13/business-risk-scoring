@@ -134,7 +134,7 @@ age_moyen = df_fermes["age_estime"].mean() if total_fermetures > 0 else 0
 
 # --- 3. AFFICHAGE DES KPI ---
 st.subheader(f"📊 Etat des lieux :")
-st.markdown(f"🗺️ Choix du périmètre géographique (menu de gauche) : {label_zone}")
+st.markdown(f"🗺️ **Choix du périmètre géographique (menu de gauche) :** {label_zone}")
 st.markdown(f"🗓️ **Période d'analyse :** {periode_label} ({int(nb_annees)} ans)")
 
 
