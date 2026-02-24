@@ -116,7 +116,7 @@ with col2:
     
     Deux décennies au cœur de l'octroi de crédits me permettent de constater que les outils standards manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise. 
     
-    Ma mission avec cet Observatoire est de **Démocratiser la donnée haute fidélité** : 
+    La mission de cet Observatoire est de **Démocratiser la donnée haute fidélité** : 
                 
     - J'exploite les bilans publics des **SAS et SARL** représentant 80% du tissu économique Français, à travers un outil
     capable de transformer des données complexes en leviers décisionnels limitant les risques.
