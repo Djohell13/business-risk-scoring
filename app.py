@@ -114,7 +114,7 @@ with col2:
     st.markdown("""
     ### *"Le scoring doit refléter la réalité du terrain et ne plus être une boîte noire."*
     
-    Deux décennies au cœur de l'octroi de crédits, j'ai fait un constat sans appel : les outils standards manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise. 
+    Deux décennies au cœur de l'octroi de crédits me permettent de constater : les outils standards manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise. 
     
     Ma mission avec cet Observatoire est de **Démocratiser la donnée haute fidélité** : 
                 
