@@ -69,14 +69,18 @@ with st.sidebar:
     st.markdown("`Python 3.12` | `XGBoost` | `Docker` | `S3` ")
 
 # --- 5. CONTENU PRINCIPAL ---
-
 with st.container(border=True):
-    col1, col2 = st.columns([1, 3], gap="large")
+
+    col1, col2 = st.columns([1, 2.5], gap="large")
     
     with col1:
+ 
         if st.session_state.get('user_photo'):
-            st.image(st.session_state['user_photo'], use_container_width=True)
+ 
+            st.image(st.session_state['user_photo'], width=220) 
         else:
+
+            st.container(height=220) 
             st.info("Photo Provider")
         
         st.subheader("Joël TERMONDJIAN")
@@ -84,7 +88,9 @@ with st.container(border=True):
         st.caption("⚡ 20 ans d'expertise en gestion du risque")
 
     with col2:
-        st.title("🚀 Observatoire des Fermetures")
+
+        st.markdown("<h1 style='margin-top:0;'>🚀 Observatoire des Fermetures</h1>", unsafe_allow_html=True)
+        
         st.markdown("### *'Le scoring doit refléter la réalité du terrain et ne plus être une boîte noire.'*")
         
         st.write("""
@@ -92,10 +98,11 @@ with st.container(border=True):
         manquent souvent de finesse pour capter la trajectoire réelle d'une entreprise.
         """)
 
-        p1, p2, p3 = st.columns(3)
-        p1.info("**Démocratiser**\nLa donnée haute fidélité pour tous.")
-        p2.success("**Transformer**\nLe complexe en levier décisionnel.")
-        p3.warning("**Anticiper**\n pour sortir du simple constat historique.")
+        with st.container():
+            p1, p2, p3 = st.columns(3)
+            p1.info("**Démocratiser**\nLa donnée haute fidélité.")
+            p2.success("**Transformer**\nLe complexe en levier.")
+            p3.warning("**Anticiper**\n pour sortir de l'historique.")
 
 st.divider()
 
