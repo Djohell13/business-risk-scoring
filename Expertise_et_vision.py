@@ -111,20 +111,26 @@ tab1, tab2 = st.tabs(["🎯 Ma Vision de l'Analyse", "🛠️ Stack & Engagement
 
 with tab1:
     st.markdown("#### Une analyse structurée pour des décisions éclairées")
-    c1, c2 = st.columns(2)
+
+    c1, c2 = st.columns(2, gap="medium")
+    
     with c1:
-        with st.chat_message("user"):
+        with st.container(border=True):
+
+            st.markdown("### 📊 ANALYSE")
             st.markdown("""
-            **Analyse Historique & Sectorielle**
+            **Rétrospective & Sectorielle**
             * Comprendre les cycles depuis 2008.
-            * Décrypter les fragilités propres à chaque métier.
+            * Décrypter les fragilités métiers.
             """)
+            
     with c2:
-        with st.chat_message("assistant"):
+        with st.container(border=True):
+            st.markdown("### 🔮 PROSPECTIVE")
             st.markdown("""
-            **Intelligence Territoriale & Prospective**
-            * Zoom départemental précis.
-            * Modélisation du risque à 3 ans (XGBoost).
+            **Territoriale & Prédictive**
+            * Zoom départemental haute précision.
+            * Scoring de risque à 3 ans (XGBoost).
             """)
 
 with tab2:
