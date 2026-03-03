@@ -28,7 +28,8 @@ def load_data_optimized():
         st.error(f"Erreur S3 : {e}")
         return None
 
-# Récupération du DF
+# --- RÉCUPÉRATION ET SÉCURISATION DU DF ---
+
 if 'df' in st.session_state and st.session_state['df'] is not None:
     df = st.session_state['df']
 else:
@@ -36,6 +37,14 @@ else:
         df = load_data_optimized()
         st.session_state['df'] = df
         status.update(label="Cartographie prête !", state="complete")
+
+col_brute = "Code du département de l'établissement"
+if col_brute in df.columns:
+    df = df.rename(columns={col_brute: "dept_code"})
+
+# On s'assure que le format est bien du texte sur 2 caractères
+if "dept_code" in df.columns:
+    df["dept_code"] = df["dept_code"].astype(str).str.replace(r'\.0$', '', regex=True).str.zfill(2)
 
 @st.cache_data
 def get_geojson():
