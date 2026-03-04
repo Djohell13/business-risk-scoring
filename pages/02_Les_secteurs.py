@@ -65,7 +65,7 @@ with st.sidebar:
 
 # --- 3. PRÉPARATION ---
 df_fermes_only = df_selection[df_selection["fermeture"] == 1].copy()
-# On récupère le top 10 des libellés
+
 top_secteurs_list = df_fermes_only['libelle_section_ape'].value_counts().head(10).index.astype(str).tolist()
 
 # --- 4. TITRE ET TOP SECTEURS ---
@@ -168,9 +168,14 @@ with st.container(border=True):
                 x=mois_labels, 
                 color_continuous_scale="YlOrRd", 
                 text_auto=True, 
-                aspect="auto"
+                aspect="auto",
+                labels=dict(x="Mois", y="Secteur", color="Fermetures")
             )
             
+            fig_heat.update_traces(
+                hovertemplate="<b>Secteur :</b> %{y}<br><b>Mois :</b> %{x}<br><b>Fermetures :</b> %{z} entités<extra></extra>"
+            )
+
             fig_heat.update_layout(
                 height=500, 
                 margin=dict(l=200, r=20, t=20, b=20), 
