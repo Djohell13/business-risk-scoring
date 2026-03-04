@@ -119,7 +119,7 @@ with st.container(border=True):
     
     fig_age = px.histogram(
         df_plot, x="age_estime", color="Statut", barmode="group",
-        color_discrete_map={"Ouvertes": "#2ecc71", "Fermées": "#E63946"}, 
+        color_discrete_map={"Ouvertes": "#178F49", "Fermées": "#FFFFFF"}, 
         category_orders={"Statut": ["Ouvertes", "Fermées"]},
         template='plotly_white', height=400
     )
@@ -170,7 +170,7 @@ with st.container(border=True):
         x=df_age_events["age_estime"], 
         y=df_age_events["proba_fermeture"],
         mode="lines+markers", 
-        line=dict(width=4, color='#E63946'),
+        line=dict(width=4, color='#E67E22'),
         fill='tozeroy', 
         fillcolor='rgba(230, 57, 70, 0.1)',
         name="Risque statistique",
@@ -229,7 +229,8 @@ with st.container(border=True):
             template='plotly_white', 
             height=400,
             labels={"value": "Nombre de fermetures", "Mois": "Mois de l'année"},
-            color_discrete_sequence=["#627D98", "#E63946"]
+            # Palette "Deep Ocean" : contraste marqué, professionnel et dynamique
+            color_discrete_sequence = ["#4C759F", "#94A3B8", "#6B2C6B"]
         )
         
         fig_comp.update_layout(

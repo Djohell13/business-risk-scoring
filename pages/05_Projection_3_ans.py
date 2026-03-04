@@ -90,6 +90,10 @@ with col_map:
     moyenne_nat = map_data['Taux_Fragilite'].mean()
     map_data['Indice_Relatif'] = (map_data['Taux_Fragilite'] / moyenne_nat) * 100 if moyenne_nat > 0 else 100
 
+    # --- ÉTAPE 1 : AJOUT DE COLONNES PROPRES (ARRONDIES) ---
+    map_data['Indice_Clean'] = map_data['Indice_Relatif'].round(1)
+    map_data['Taux_Clean'] = map_data['Taux_Fragilite'].round(2)
+
     fig_map = px.choropleth(
         map_data, geojson=geojson_france,
         locations="Code du département de l'établissement",
@@ -97,13 +101,25 @@ with col_map:
         color='Indice_Relatif',
         color_continuous_scale="RdYlGn_r",
         range_color=(70, 130), 
-        scope='europe', height=500
+        scope='europe', height=500,
+        custom_data=['Indice_Clean', 'Taux_Clean'] 
     )
+
+    # --- ÉTAPE 3 : PERSONNALISER L'INFOBULLE (HOVER) ---
+    fig_map.update_traces(
+        hovertemplate=(
+            "<b>Département %{location}</b><br>"
+            "Indice de risque : %{customdata[0]}<br>" 
+            "Taux de fragilité : %{customdata[1]}%" 
+            "<extra></extra>"
+        )
+    )
+
     fig_map.update_geos(fitbounds="locations", visible=False)
     fig_map.update_layout(margin={"r":0,"t":0,"l":0,"b":0}, coloraxis_colorbar=dict(title="Risque"))
     st.plotly_chart(fig_map, use_container_width=True)
     
-    st.info(f"💡 **Indice 100 = Moyenne ({risque_total_pct:.1f}%)**. Un score de 120 indique un risque +20% supérieur à la moyenne des entreprises ouvertes.")
+st.info(f"💡 **Indice 100 = Moyenne ({risque_total_pct:.1f}%)**. Un score de 120 indique un risque +20% supérieur à la moyenne des entreprises ouvertes.")
 
 with col_bar:
     st.subheader("📊 Profil Global")
@@ -115,20 +131,23 @@ with col_bar:
     max_y = counts['Effectif'].max() * 1.15 
 
     fig_bar = px.bar(
-        counts, x='Statut', y='Effectif', text='Pourcentage',
-        color='Statut',
-        color_discrete_map={'🟢 SAIN': '#2ecc71', '🟡 OBSERVATION': '#f1c40f', '🟠 VIGILANCE': '#e67e22', '🔴 CRITIQUE': '#e74c3c'},
-        category_orders={"Statut": ["🟢 SAIN", "🟡 OBSERVATION", "🟠 VIGILANCE", "🔴 CRITIQUE"]},
-        height=400
+    counts, x='Statut', y='Effectif',
+    color='Statut',
+    color_discrete_map={'🟢 SAIN': '#2ecc71', '🟡 OBSERVATION': '#f1c40f', '🟠 VIGILANCE': '#e67e22', '🔴 CRITIQUE': '#e74c3c'},
+    category_orders={"Statut": ["🟢 SAIN", "🟡 OBSERVATION", "🟠 VIGILANCE", "🔴 CRITIQUE"]},
+    height=400,
+    custom_data=['Pourcentage']
     )
 
     fig_bar.update_traces(
-        texttemplate='%{text:.1f}%', 
+
+        texttemplate='%{customdata[0]:.1f}%', 
         textposition='outside',
         textfont_size=14,
-        cliponaxis=False
+        cliponaxis=False,
+        hovertemplate="<b>%{x}</b><br>Volume : %{y} entreprises<br>Part : %{customdata[0]:.1f}%<extra></extra>"
     )
-    
+
     fig_bar.update_layout(
         showlegend=False, 
         plot_bgcolor='rgba(0,0,0,0)', 
