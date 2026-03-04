@@ -29,7 +29,7 @@ def get_geojson():
 geojson_france = get_geojson()
 
 # --- TITRE & EN-TÊTE ---
-st.title("🔮 6. Projection des Risques à 3 ans")
+st.title("🔮 5. Projection des Risques à 3 ans")
 
 with st.container(border=True):
     c_icon, c_text = st.columns([1, 10])
