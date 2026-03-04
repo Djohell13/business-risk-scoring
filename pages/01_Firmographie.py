@@ -85,7 +85,7 @@ with st.container(border=True):
         st.success("""
         * 🎯 **Données qualifiée :** Base contrôlée (Pappers/INSEE).
         * ⚖️ **Rigueur :** Historique consolidé depuis **2008**.
-        * 📉 **Sémantique :** Étude des causes de fermeture.
+        * 📉 **Sémantique :** Étude des conditions de fermeture.
         """)
 
 # --- 4. CALCULS & KPI (Design : Metrics alignées) ---
