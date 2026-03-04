@@ -38,7 +38,7 @@ if 'df' not in st.session_state or st.session_state['df'] is None:
         df = load_data_fallback()
         if df is not None:
             st.session_state['df'] = df
-            st.write("Analyse des fichiers Parquet effectuée.")
+            st.write("Analyse du fichier Parquet effectuée.")
             status.update(label="Données synchronisées avec succès !", state="complete", expanded=False)
         else:
             status.update(label="Échec de la connexion", state="error")
@@ -121,14 +121,22 @@ with st.container(border=True):
         df_plot, x="age_estime", color="Statut", barmode="group",
         color_discrete_map={"Ouvertes": "#2ecc71", "Fermées": "#E63946"}, 
         category_orders={"Statut": ["Ouvertes", "Fermées"]},
-        labels={"age_estime": "Âge de l'entreprise", "count": "Nombre d'entités"},
         template='plotly_white', height=400
     )
     
+    # --- PERSONNALISATION AVANCÉE DU HOVER ET DES AXES ---
+    fig_age.update_traces(
+
+        hovertemplate="<b>Âge :</b> %{x} ans<br><b>Total :</b> %{y} entités<extra></extra>"
+    )
+
     fig_age.update_layout(
         margin=dict(l=20, r=20, t=10, b=20),
         legend_title_text="Statut",
-        hovermode="x unified"
+        hovermode="x unified",
+        xaxis_title="Âge de l'entreprise (en années)",
+        yaxis_title="",
+        bargap=0.1
     )
     
     st.plotly_chart(fig_age, use_container_width=True)
@@ -157,6 +165,7 @@ with st.container(border=True):
 
     # --- Création du Graphique ---
     fig_proba = go.Figure()
+    
     fig_proba.add_trace(go.Scatter(
         x=df_age_events["age_estime"], 
         y=df_age_events["proba_fermeture"],
@@ -164,7 +173,8 @@ with st.container(border=True):
         line=dict(width=4, color='#E63946'),
         fill='tozeroy', 
         fillcolor='rgba(230, 57, 70, 0.1)',
-        name="Risque statistique"
+        name="Risque statistique",
+        hovertemplate="<b>Âge :</b> %{x} ans<br><b>Risque :</b> %{y:.1f}%<extra></extra>"
     ))
     
     fig_proba.update_layout(
@@ -173,7 +183,8 @@ with st.container(border=True):
         margin=dict(l=20, r=20, t=30, b=20),
         xaxis_title="Âge de l'entreprise (années)",
         yaxis_title="Risque de fermeture (%)",
-        hovermode="x unified"
+        hovermode="x unified",
+        yaxis=dict(rangemode="tozero")
     )
     
     st.plotly_chart(fig_proba, use_container_width=True)
