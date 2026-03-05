@@ -7,24 +7,38 @@ import requests
 st.set_page_config(page_title="Projection Stratégique", layout="wide")
 
 # --- FIX SIDEBAR HUGGING FACE ---
+# --- CORRECTIF NAVIGATION FIXE & RESPONSIVE ---
 st.markdown("""
     <style>
-        /* 1. On s'assure que l'application prend toute la hauteur sans scroll externe */
-        html, body, [data-testid="stAppViewContainer"] {
+        /* 1. On définit l'application comme un conteneur Flex qui prend tout l'écran */
+        [data-testid="stAppViewContainer"] {
+            display: flex;
+            flex-direction: row;
             height: 100vh;
             overflow: hidden;
         }
 
-        /* 2. On redonne le scroll uniquement au contenu principal */
-        [data-testid="stMain"] {
+        /* 2. On force la sidebar à garder sa largeur et à ne pas défiler avec le reste */
+        [data-testid="stSidebar"] {
+            flex: 0 0 auto;
+            height: 100vh !important;
+            position: relative !important;
             overflow-y: auto;
-            height: 100vh;
         }
 
-        /* 3. La sidebar reste naturellement fixe car elle est hors du flux de scroll du Main */
-        [data-testid="stSidebar"] {
+        /* 3. Le contenu principal prend tout l'espace restant et gère son propre scroll */
+        [data-testid="stMain"] {
+            flex: 1 1 auto;
             height: 100vh;
             overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* 4. On s'assure que le contenu à l'intérieur ne déborde pas */
+        .block-container {
+            max-width: 100% !important;
+            padding-left: 2rem !important;
+            padding-right: 2rem !important;
         }
     </style>
 """, unsafe_allow_html=True)
