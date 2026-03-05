@@ -6,6 +6,17 @@ import requests
 # 1. Configuration de la page
 st.set_page_config(page_title="Projection Stratégique", layout="wide")
 
+# --- FIX SIDEBAR HUGGING FACE ---
+st.markdown("""
+    <style>
+        [data-testid="stSidebar"] {
+            height: 100vh;
+            position: fixed;
+            top: 0;
+        }
+    </style>
+""", unsafe_allow_html=True)
+
 # --- FONCTION GEOJSON ---
 @st.cache_data
 def get_france_geojson():
