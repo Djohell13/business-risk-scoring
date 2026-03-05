@@ -9,10 +9,22 @@ st.set_page_config(page_title="Projection Stratégique", layout="wide")
 # --- FIX SIDEBAR HUGGING FACE ---
 st.markdown("""
     <style>
+        /* 1. On s'assure que l'application prend toute la hauteur sans scroll externe */
+        html, body, [data-testid="stAppViewContainer"] {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 2. On redonne le scroll uniquement au contenu principal */
+        [data-testid="stMain"] {
+            overflow-y: auto;
+            height: 100vh;
+        }
+
+        /* 3. La sidebar reste naturellement fixe car elle est hors du flux de scroll du Main */
         [data-testid="stSidebar"] {
             height: 100vh;
-            position: fixed;
-            top: 0;
+            overflow-y: auto;
         }
     </style>
 """, unsafe_allow_html=True)
