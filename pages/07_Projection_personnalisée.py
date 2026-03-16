@@ -31,7 +31,7 @@ def render_simulation_page():
         return
 
     try:
-        # Préparation des listes avec formatage strict pour l'API
+        # Préparation des listes
         series_deps = df[col_dept].dropna().astype(str)
         liste_deps = sorted([
             d.split('.')[0].zfill(2) if d.replace('.0','').isdigit() else d.upper() 
@@ -48,24 +48,18 @@ def render_simulation_page():
         st.error(f"💥 Erreur lors de la préparation : {e}")
         return
 
-    st.markdown("Ajustez les paramètres ci-dessous pour simuler l'impact sur la survie de l'entreprise.")
-
     # --- 3. FORMULAIRE DE SIMULATION ---
     with st.container(border=True):
         with st.form("simulation_form"):
             col1, col2 = st.columns(2)
-
             with col1:
                 st.subheader("🏢 Identité & Taille")
                 age = st.slider("Âge de l'entreprise (années)", 0.0, 8.0, 0.0, 0.5)
-                
-                # Utilisation des tranches numériques attendues par Sirène/Modèle
                 effectif = st.selectbox("Tranche d'effectif", 
                                        options=[0, 1, 2, 3, 11, 12], 
                                        format_func=lambda x: {0:"0 salarié", 1:"1-2 salariés", 2:"3-5 salariés", 
                                                               3:"6-9 salariés", 11:"10-19 salariés", 12:"20-49 salariés"}.get(x, f"Code {x}"),
                                        index=1)
-                
                 is_ess = st.selectbox("Structure ESS", options=[0, 1], 
                                     format_func=lambda x: "Oui (Économie Sociale)" if x == 1 else "Non")
 
@@ -73,11 +67,8 @@ def render_simulation_page():
                 st.subheader("📍 Localisation & Secteur")
                 dep_choisi = st.selectbox("Département", options=liste_deps, 
                                         index=liste_deps.index("13") if "13" in liste_deps else 0)
-                
                 ape_label = st.selectbox("Secteur d'activité (APE)", options=liste_labels_ape)
-                # On s'assure que le code APE est bien sur 2 chiffres pour le mapping division
                 ape_code = str(dict_ape[ape_label]).zfill(2)[:2]
-                
                 juridique = st.selectbox("Forme Juridique", options=["5499", "5710"], 
                                        format_func=lambda x: "SARL / EURL" if x == "5499" else "SAS / SASU")
 
@@ -101,50 +92,60 @@ def render_simulation_page():
             if response.status_code == 200:
                 res = response.json()
                 diag = res.get("diagnostic", {})
-                profil = diag.get("profil_global", "INCONNU").upper()
+                profil = str(diag.get("profil_global", "INCONNU")).upper().strip()
                 
-                # Choix des couleurs selon le profil renvoyé par l'API
+                # --- LOG DE DEBUG (Visible dans la console HF) ---
+                print(f"DEBUG: Profil reçu = '{profil}'")
+
+                # --- DÉCLENCHEMENT DES EFFETS (Logique renforcée) ---
+                if "SAIN" in profil:
+                    st.balloons()
+                elif "CRITIQUE" in profil:
+                    st.snow()
+
+                # Choix des couleurs
                 color_map = {
                     "SAIN": ("green", "✅"),
                     "OBSERVATION": ("blue", "🧐"),
                     "VIGILANCE": ("orange", "⚠️"),
                     "CRITIQUE": ("red", "🚨")
                 }
-                # On cherche si un des mots clés est dans la réponse
-                color, icon = next(((c, i) for k, (c, i) in color_map.items() if k in profil), ("grey", "❓"))
+                
+                # Récupération sécurisée de la couleur
+                color, icon = ("grey", "❓")
+                for key, (c, i) in color_map.items():
+                    if key in profil:
+                        color, icon = c, i
+                        break
 
                 st.divider()
                 st.markdown(f"### {icon} Diagnostic : :{color}[{profil}]")
                 
-                # Métriques de risques
+                # Métriques
                 probs = res.get("probabilites_fermeture", {})
                 m1, m2, m3 = st.columns(3)
-                m1.metric("Risque à 1 an", probs.get("1_an", "N/A"), delta_color="inverse")
-                m2.metric("Risque à 2 ans", probs.get("2_ans", "N/A"), delta_color="inverse")
-                m3.metric("Risque à 3 ans", probs.get("3_ans", "N/A"), delta_color="inverse")
+                m1.metric("Risque à 1 an", probs.get("1_an", "N/A"))
+                m2.metric("Risque à 2 ans", probs.get("2_ans", "N/A"))
+                m3.metric("Risque à 3 ans", probs.get("3_ans", "N/A"))
 
-                # Graphique de survie
+                # Graphique
                 st.subheader("📉 Courbe de Probabilité de Fermeture Cumulée")
-                # On transforme "22.5%" en 22.5 (float)
-                y_values = [float(probs.get(k, "0").replace('%','')) for k in ["1_an", "2_ans", "3_ans"]]
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=["1 an", "2 ans", "3 ans"], y=y_values, 
-                                       mode='lines+markers', name='Risque',
-                                       line=dict(color=color, width=4),
-                                       marker=dict(size=12)))
-                fig.update_layout(yaxis_title="Probabilité de fermeture (%)", yaxis_range=[0, 100], height=300)
-                st.plotly_chart(fig, use_container_width=True)
-
-                if "SAIN" in profil:
-                    st.success("Analyse Positive : Ce profil présente des indicateurs de pérennité solides.")
-                else:
-                    st.warning("Analyse de Vigilance : Des facteurs de vulnérabilité sectoriels ou géographiques ont été identifiés.")
+                try:
+                    y_values = [float(str(probs.get(k, "0")).replace('%','')) for k in ["1_an", "2_ans", "3_ans"]]
+                    fig = go.Figure()
+                    fig.add_trace(go.Scatter(x=["1 an", "2 ans", "3 ans"], y=y_values, 
+                                           mode='lines+markers', line=dict(color=color, width=4),
+                                           marker=dict(size=12)))
+                    fig.update_layout(yaxis_title="Probabilité (%)", yaxis_range=[0, 100], height=300)
+                    st.plotly_chart(fig, use_container_width=True)
+                except:
+                    st.info("Graphique indisponible pour ces données.")
 
             else:
-                st.error(f"L'API a répondu avec une erreur {response.status_code}")
+                st.error(f"Erreur API: {response.status_code}")
                 
         except Exception as e:
-            st.error(f"Impossible de joindre l'API : {e}")
+            st.error(f"Erreur de connexion : {e}")
 
 if __name__ == "__main__":
     render_simulation_page()
