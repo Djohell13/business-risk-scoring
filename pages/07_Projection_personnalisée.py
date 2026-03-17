@@ -1,7 +1,6 @@
 import streamlit as st
 import requests
 import pandas as pd
-import plotly.graph_objects as go
 
 # --- 1. CONFIGURATION DE LA PAGE ---
 if "set_page_config" not in st.session_state:
@@ -43,7 +42,6 @@ def render_simulation_page():
         
         dict_ape = pd.Series(df_ape[col_ape_code].values, index=df_ape['display']).to_dict()
         liste_labels_ape = sorted(list(dict_ape.keys()))
-
     except Exception as e:
         st.error(f"💥 Erreur lors de la préparation : {e}")
         return
@@ -94,29 +92,24 @@ def render_simulation_page():
                 diag = res.get("diagnostic", {})
                 profil = str(diag.get("profil_global", "INCONNU")).upper().strip()
                 
-                # --- LOG DE DEBUG (Visible dans la console HF) ---
-                print(f"DEBUG: Profil reçu = '{profil}'")
-
-                # --- DÉCLENCHEMENT DES EFFETS (Logique renforcée) ---
+                # --- EFFETS ET COMMENTAIRES ---
+                # On initialise les variables par défaut
+                color, icon, comment = "grey", "❓", "Diagnostic atypique détecté."
+                
                 if "SAIN" in profil:
                     st.balloons()
+                    color, icon = "green", "✅"
+                    comment = "La structure présente des indicateurs favorables de résilience. Votre modèle économique semble solide face aux contraintes actuelles."
+                elif "OBSERVATION" in profil:
+                    color, icon = "blue", "🧐"
+                    comment = "Profil stable, mais certains indicateurs sectoriels suggèrent de rester attentif à l'évolution du marché."
+                elif "VIGILANCE" in profil:
+                    color, icon = "orange", "⚠️"
+                    comment = "Attention : Des facteurs de vulnérabilité (âge, secteur ou zone) pèsent sur la pérennité statistique."
                 elif "CRITIQUE" in profil:
                     st.snow()
-
-                # Choix des couleurs
-                color_map = {
-                    "SAIN": ("green", "✅"),
-                    "OBSERVATION": ("blue", "🧐"),
-                    "VIGILANCE": ("orange", "⚠️"),
-                    "CRITIQUE": ("red", "🚨")
-                }
-                
-                # Récupération sécurisée de la couleur
-                color, icon = ("grey", "❓")
-                for key, (c, i) in color_map.items():
-                    if key in profil:
-                        color, icon = c, i
-                        break
+                    color, icon = "red", "🚨"
+                    comment = "Attention : Des éléments laissent à penser que des difficultés pourraient survenir. Il est recommandé de renforcer votre stratégie et de solliciter un accompagnement spécialisé."
 
                 st.divider()
                 st.markdown(f"### {icon} Diagnostic : :{color}[{profil}]")
@@ -128,24 +121,28 @@ def render_simulation_page():
                 m2.metric("Risque à 2 ans", probs.get("2_ans", "N/A"))
                 m3.metric("Risque à 3 ans", probs.get("3_ans", "N/A"))
 
-                # Graphique
-                st.subheader("📉 Courbe de Probabilité de Fermeture Cumulée")
-                try:
-                    y_values = [float(str(probs.get(k, "0")).replace('%','')) for k in ["1_an", "2_ans", "3_ans"]]
-                    fig = go.Figure()
-                    fig.add_trace(go.Scatter(x=["1 an", "2 ans", "3 ans"], y=y_values, 
-                                           mode='lines+markers', line=dict(color=color, width=4),
-                                           marker=dict(size=12)))
-                    fig.update_layout(yaxis_title="Probabilité (%)", yaxis_range=[0, 100], height=300)
-                    st.plotly_chart(fig, use_container_width=True)
-                except:
-                    st.info("Graphique indisponible pour ces données.")
+                # Affichage du commentaire
+                st.subheader("💡 Analyse Stratégique")
+                st.info(comment)
 
             else:
                 st.error(f"Erreur API: {response.status_code}")
                 
         except Exception as e:
             st.error(f"Erreur de connexion : {e}")
+
+    # --- 5. MENTION LÉGALE (Disclaimer) ---
+    st.markdown("---")
+    with st.expander("⚖️ Mentions légales et limites de responsabilité", expanded=False):
+        st.caption("""
+        **Avertissement important :** Ce simulateur est un outil pédagogique basé sur un modèle d'intelligence artificielle entraîné sur des données historiques. 
+        
+        1. **Nature de l'outil :** Le scoring et les probabilités affichés sont des estimations statistiques et ne constituent en aucun cas un conseil financier, juridique ou une garantie de survie/faillite.
+        2. **Responsabilité :** L'auteur de cette application décline toute responsabilité quant aux décisions (investissement, restructuration, etc.) prises sur la base de ces résultats. Chaque entreprise est unique et ce diagnostic automatisé ne remplace pas l'expertise d'un expert-comptable ou d'un conseiller en gestion.
+        3. **Données :** Les prédictions dépendent de la qualité des informations saisies et des tendances macro-économiques globales qui peuvent évoluer rapidement.
+        
+        En utilisant ce simulateur, vous reconnaissez que ces résultats n'engagent que votre propre interprétation.
+        """)
 
 if __name__ == "__main__":
     render_simulation_page()
