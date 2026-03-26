@@ -151,6 +151,18 @@ with st.container(border=True):
         L'âge moyen ({age_moyen:.1f} ans) souligne une **fragilité structurelle précoce** et une difficulté à pérenniser les structures au-delà du premier cycle de croissance.
         """)
 
+# --- SYNTHÈSE PÉDAGOGIQUE ---
+st.info("""
+    💡 **Important : Volume vs Intensité**
+    
+    Il n'y a pas de contradiction entre les visuels de cette page, mais une **double lecture du risque** :
+    
+    1. **Le Volume (Graphique ci-dessus) :** Les fermetures sont numériquement plus nombreuses entre 2 et 5 ans. C'est la **mortalité infantile** : un effet de masse dû au grand nombre de créations récentes.
+    2. **L'Intensité (Graphique ci-dessous) :** Le risque statistique individuel peut remonter après 25 ans. C'est la **mortalité de maturité** : elle ne concerne plus la gestion courante, mais les enjeux de **transmission** ou de fin de cycle.
+    
+    **En résumé :** On passe d'une fragilité de **jeunesse** (le nombre) à une fragilité de **maturité** (la probabilité).
+    """)
+
 # --- Graphique 2 : Probabilité (Version Risque Réel) ---
 st.subheader("📈 Dynamique de fermeture : l'indice de vulnérabilité par âge")
 
@@ -163,15 +175,14 @@ with st.container(border=True):
     # --- Nouvelle Logique de Calcul : Taux de Hasard ---
     def calculate_hazard_rate(df_input):
         data_list = []
-        # On boucle sur les âges de 0 à 35 ans
+
         for age in range(36):
-            # Nombre d'entreprises fermées EXACTEMENT à cet âge
+   
             fermetures_age = len(df_input[(df_input["age_estime"] == age) & (df_input["fermeture"] == 1)])
-            
-            # Nombre d'entreprises exposées au risque (toutes celles ayant au moins cet âge)
+
             exposes = len(df_input[df_input["age_estime"] >= age])
             
-            if exposes > 50: # Seuil de fiabilité statistique
+            if exposes > 50: 
                 proba = (fermetures_age / exposes) * 100
                 data_list.append({"age_estime": age, "proba_fermeture": proba})
         
