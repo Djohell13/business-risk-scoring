@@ -6,170 +6,187 @@ from PIL import Image
 import io
 
 # --- 1. CONFIGURATION ---
-st.set_page_config(page_title="Projet Égide | Expertise & Vision", layout="wide")
-
-# CSS personnalisé pour garantir le contraste et le design pro
-st.markdown("""
-    <style>
-    /* Style pour les titres et sous-titres */
-    .main-title {
-        color: #FFFFFF; 
-        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-        margin-top: 0;
-    }
-    /* Texte de présentation agrandi */
-    .intro-text {
-        font-size: 1.25rem; 
-        line-height: 1.6; 
-        color: #E0E7FF; 
-        margin-bottom: 25px;
-    }
-    /* Style pour les tuiles de vision */
-    .card-pilier {
-        background-color: #ffffff; 
-        padding: 20px; 
-        border-radius: 10px; 
-        border-left: 5px solid #1E3A8A; 
-        height: 180px;
-        box-shadow: 2px 2px 10px rgba(0,0,0,0.1);
-    }
-    .card-title {
-        color: #1E3A8A; 
-        font-size: 0.85rem; 
-        font-weight: bold; 
-        margin-bottom: 5px;
-        text-transform: uppercase;
-    }
-    .card-value {
-        color: #000000; 
-        font-size: 1.2rem; 
-        font-weight: bold; 
-        margin-bottom: 10px;
-    }
-    .card-desc {
-        color: #444444; 
-        font-size: 0.85rem; 
-        line-height: 1.3;
-    }
-    </style>
-    """, unsafe_allow_html=True)
+st.set_page_config(page_title="Expertise & Vision", layout="wide")
 
 # --- 2. FONCTIONS DE CHARGEMENT ---
 @st.cache_data(show_spinner=False)
 def load_s3_file(file_key_name):
-    keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
-    creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
     file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
-    if not creds["AWS_ACCESS_KEY_ID"]: return None
+
+    if not aws_key: return None
     try:
-        fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
-        s3_path = f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}"
+        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+        s3_path = f"s3://{bucket_name}/{file_path}"
         with fs.open(s3_path, mode='rb') as f:
             return pd.read_parquet(f)
     except Exception: return None
 
 @st.cache_data(show_spinner=False)
 def load_s3_image(file_key_name):
-    keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
-    creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
     file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
+
+    if not aws_key: return None
     try:
-        fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
-        s3_path = f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}"
+        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+        s3_path = f"s3://{bucket_name}/{file_path}"
         with fs.open(s3_path, mode='rb') as f:
             return Image.open(io.BytesIO(f.read()))
     except Exception: return None
 
-# --- 3. INITIALISATION ---
+# --- 3. CHARGEMENT AVEC STATUS ---
+
 if 'df' not in st.session_state:
-    with st.status("🔮 Initialisation de l'intelligence économique...", expanded=False) as status:
+    with st.status("🔮 Initialisation des données...", expanded=False) as status:
+        st.write("Connexion au bucket S3...")
+
         master_data = load_s3_file("AWS_FILE_PATH")
+        
         if master_data is not None:
+            st.write("Calcul des univers d'analyse...")
+
             st.session_state['df'] = master_data
+
+            df_active = master_data[master_data['Statut_Expert'] != '⚫ FERMÉ'].copy()
+
+            if 'Statut_Expert' in df_active.columns:
+                df_active['Statut_Expert'] = df_active['Statut_Expert'].cat.remove_unused_categories()
+            
+            st.session_state['df_preds'] = df_active
+
+            st.write("Récupération de l'identité visuelle...")
             st.session_state['user_photo'] = load_s3_image("AWS_MY_PHOTO_PATH")
-            status.update(label=f"Système prêt : {len(master_data):,} entreprises indexées", state="complete")
+
+            st.write("✅ Tous les modules sont opérationnels.")
+            st.write(f"📊 {len(master_data):,} entreprises indexées.")
+            
+            status.update(label="Système prêt !", state="complete")
         else:
-            status.update(label="⚠️ Erreur de connexion S3", state="error")
+            status.update(label="⚠️ Erreur : Impossible de charger le fichier Master", state="error")
+            st.error("Vérifiez la configuration de la clé AWS_FILE_PATH dans vos secrets.")
 
 # --- 4. BARRE LATÉRALE ---
 with st.sidebar:
-    st.image("https://img.icons8.com/fluency/96/artificial-intelligence.png", width=50)
+    st.image("https://img.icons8.com/fluency/96/artificial-intelligence.png", width=60)
     st.title("Framework")
     with st.container(border=True):
-        st.markdown("**Périmètre d'analyse**")
-        st.caption("• 6M+ de Sociétés (SAS/SARL)\n• Données structurelles Insee\n• Historique 2008-2026")
-    st.divider()
-    st.info("Mise à jour mensuelle via Airflow.")
-
-# --- 5. HEADER & PROFIL ---
-with st.container(border=True):
-    c1, c2 = st.columns([1, 3], gap="large")
+        st.markdown("**Scope d'analyse**")
+        st.caption("• SAS & SARL France\n• Bilans Publics\n• 2008-2026")
     
-    with c1:
+    st.divider()
+
+# --- 5. CONTENU PRINCIPAL ---
+with st.container(border=True):
+
+    col1, col2 = st.columns([1, 4], gap="large")
+    
+    with col1:
+ 
         if st.session_state.get('user_photo'):
-            st.image(st.session_state['user_photo'], use_container_width=True)
-        st.markdown("### Joël TERMONDJIAN")
-        st.caption("🚀 Expert Banque & Data Scientist")
-        st.markdown("---")
-        st.markdown("📍 Arles, France")
-        st.markdown("💼 20 ans d'Expertise Bancaire")
+ 
+            st.image(st.session_state['user_photo'], width=220) 
+        else:
 
-    with c2:
-        st.markdown("<h1 class='main-title'>🛡️ Projet Égide : le carnet de santé économique au service du développement</h1>", unsafe_allow_html=True)
+            st.container(height=220) 
+            st.info("Photo Provider")
         
-        st.markdown("""
-            <p class='intro-text'>
-            <strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise. 
-            L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
-            nécessaires à 1, 2 et 3 ans afin de garantir une croissance pérenne.
-            </p>
-            """, unsafe_allow_html=True)
+        st.subheader("Joël TERMONDJIAN")
+        st.markdown("🎓 **20 ans d'Expertise Bancaire & Data Scientist**")
 
-        # --- SECTION AMBITION ---
-        st.markdown("#### 🎯 Ambitions : Planification des leviers de soutien")
-        a1, a2 = st.columns(2)
-        with a1:
-            st.markdown("""
-            - **Anticipation de Trésorerie :** Identifier les cycles nécessitant un renforcement des lignes de court terme (indice de besoin financier).
-            - **Soutien Social & Fiscal :** Planifier les moments clés pour solliciter des dispositifs d'aide ou d'étalement (ex: URSSAF).
-            """)
-        with a2:
-            st.markdown("""
-            - **Conseil Stratégique :** Apporter aux experts-comptables une vision prospective pour un accompagnement adapté et cadencé.
-            - **Facilitation d'Investissement :** Détecter les fenêtres d'opportunité pour le financement d'actifs et l'accès aux aides publiques.
-            """)
+    with col2:
 
-        st.write("") 
-        p1, p2, p3 = st.columns(3)
-        p1.info("**🏦 Banques**\n\nPasser d'une analyse de risque à une approche de conseil en financement proactif.")
-        p2.success("**📊 Experts**\n\nÉtablir une feuille de route stratégique basée sur les besoins réels de l'entreprise.")
-        p3.warning("**🏛️ Institutions**\n\nPiloter la vitalité du tissu local en ciblant les leviers de soutien.")
+        st.markdown("<h1 style='margin-top:0;'>🛡️ Soutenir et Protéger notre économie</h1>", unsafe_allow_html=True)
+        
+        st.markdown("### *« Le scoring doit être un levier d'accompagnement et non pas une sentence. »*")
+        
+        st.write("""
+    Fort de deux décennies dans l'octroi de crédits, j'ai conçu cet outil pour combler le fossé 
+    entre la donnée brute et la réalité du terrain. 
+    **Sa mission est triple :**
+    """)
+
+        with st.container():
+            p1, p2, p3 = st.columns(3)
+            p1.info("**🏦 Banques**\n\nOptimiser le risque relationnel et anticiper les défauts pour **protéger son PNB**.")
+            p2.success("**📊 Comptables**\n\nCibler les dossiers critiques pour transformer le risque client en **mission d'accompagnement à haute valeur ajoutée**.")
+            p3.warning("**🏛️ Institutions**\n\nAppuyer les décisions macro pour limiter les fermetures et **soutenir l'économie**.")
 
 st.divider()
 
-# --- 6. VISION STRATÉGIQUE ---
-st.markdown("### 🎯 Ma Vision de l'Analyse")
-st.write("L'analyse ne se limite pas aux chiffres, elle décrypte l'ADN profond de l'entreprise.")
+# Section avec Onglets
+tab1, tab2 = st.tabs(["🎯 Ma Vision de l'Analyse", "🛠️ Stack & Engagement"])
 
-st.write("")
-v1, v2, v3, v4 = st.columns(4)
 
-def render_pilier(titre, valeur, desc):
-    st.markdown(f"""
-    <div class="card-pilier">
-        <div class="card-title">{titre}</div>
-        <div class="card-value">{valeur}</div>
-        <div class="card-desc">{desc}</div>
-    </div>
-    """, unsafe_allow_html=True)
+with tab1:
+    st.markdown("#### 🔍 Les 4 Piliers de l'Analyse Structurelle")
+    
+    # --- LES 4 ITEMS ---
+    p1, p2, p3, p4 = st.columns(4)
+    
+    with p1:
+        with st.container(border=True):
+            st.markdown("#### ⏳ Ancienneté")
+            st.write("**Maturité & Survie**")
+            st.caption("Dépasser le 'Cap des 3 ans' : analyse de la courbe de survie critique.")
+    
+    with p2:
+        with st.container(border=True):
+            st.markdown("#### 🏭 Secteurs")
+            st.write("**Dynamiques Métiers**")
+            st.caption("Cycles de défaillance spécifiques et identification des secteurs sous tension.")
 
-with v1: render_pilier("⏳ MATURITÉ", "Survie critique", "Analyse des cycles de vie post-création.")
-with v2: render_pilier("🏭 SECTEURS", "Tensions Métiers", "Identification des risques systémiques.")
-with v3: render_pilier("⚖️ STRUCTURE", "Résilience", "Impact de la forme juridique et des effectifs.")
-with v4: render_pilier("📍 TERRITOIRE", "Effet Cluster", "Dynamiques de l'écosystème local.")
+    with p3:
+        with st.container(border=True):
+            st.markdown("#### ⚖️ Structure")
+            st.write("**Poids de l'Entité**")
+            st.caption("L'impact de la forme juridique et des effectifs sur la résilience réelle.")
 
-st.write("")
-st.info("""
-**En bref :** Cette méthode combine analyse financière et indicateurs structurels pour une vision préventive du risque. 
-L'objectif est de comprendre la mécanique de l'entreprise pour mieux protéger son avenir.
-""")
+    with p4:
+        with st.container(border=True):
+            st.markdown("#### 📍 Territoire")
+            st.write("**Écosystème Local**")
+            st.caption("Analyse des clusters : pourquoi certains départements résistent mieux ?")
+
+    st.info("""
+    **En bref :** Mon approche balaye les signaux faibles qui précipitent réellement la fermeture. 
+    L'analyse ne se limite pas aux chiffres comptables, elle décortique la structure même de l'entreprise.
+    """)
+
+    st.divider()
+
+    # --- ANALYSE & SCORING (Plus petits en bas) ---
+    st.markdown("##### ⚙️ Méthodologie & Objectifs")
+    c1, c2 = st.columns(2, gap="medium")
+    
+    with c1:
+        with st.container(border=True):
+            st.markdown("###### 📊 Analyse Rétrospective")
+            st.caption("""
+            **Comprendre le passé.**
+            - Étude des cycles depuis 2008.
+            - Secteurs "atypiques" post-COVID.
+            - Pipeline ETL robuste (Data INPI).
+            """)
+            
+    with c2:
+        with st.container(border=True):
+            st.markdown("###### 🔮 Scoring Prédictif")
+            st.caption("""
+            **Anticiper l'avenir.**
+            - Variables réelles (Effectifs, Âge).
+            - Horizon de risque à 3 ans.
+            - Aide à la décision préventive.
+            """)
+
+with tab2:
+    with st.container(border=True):
+        st.markdown("""
+        **🚀 Engagement de développement** :
+        L'outil évolue en continu. Prochaine étape : intégration d'une couche d'analyse financière approfondie via API.
+        """)
+    st.caption("✨ Je vous invite à explorer cet outil conçu pour les professionnels exigeants.")
