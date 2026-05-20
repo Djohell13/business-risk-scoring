@@ -12,14 +12,27 @@ if "set_page_config" not in st.session_state:
 # URL de l'API
 API_URL = "https://djohell-api-business-risk.hf.space/predict"
 
-# --- UTILITAIRE DE CHARGEMENT ---
+# --- UTILITAIRE DE CHARGEMENT SÉCURISÉ ---
+def get_config(key):
+    """Récupère une config depuis l'environnement ou les secrets sans planter."""
+    if os.environ.get(key):
+        return os.environ.get(key)
+    try:
+        return st.secrets.get(key)
+    except:
+        return None
+
 @st.cache_data(show_spinner=False)
 def load_data_from_s3():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = st.secrets.get("AWS_FILE_PATH") 
+    aws_key = get_config("AWS_ACCESS_KEY_ID")
+    aws_secret = get_config("AWS_SECRET_ACCESS_KEY")
+    bucket = get_config("AWS_BUCKET_NAME")
+    file_path = get_config("AWS_FILE_PATH")
     
+    if not all([aws_key, aws_secret, bucket, file_path]):
+        st.error("Configuration manquante (Vérifiez les Secrets/Variables dans Settings).")
+        return None
+
     fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
     with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
         return pd.read_parquet(f)
@@ -33,6 +46,8 @@ def render_simulation_page():
             st.session_state['df'] = load_data_from_s3()
 
     df = st.session_state['df']
+    if df is None:
+        st.stop()
 
     # Identification intelligente des colonnes
     col_dept = next((c for c in df.columns if "dept" in c.lower() or "département" in c.lower()), None)
@@ -72,9 +87,10 @@ def render_simulation_page():
             
             submit = st.form_submit_button("Lancer le diagnostic 🚀", use_container_width=True)
 
-# --- 4. TRAITEMENT ---
+    # --- 4. TRAITEMENT ---
     if submit:
-        headers = {"Authorization": f"Bearer {st.secrets.get('HF_TOKEN')}", "Content-Type": "application/json"}
+        hf_token = get_config('HF_TOKEN')
+        headers = {"Authorization": f"Bearer {hf_token}", "Content-Type": "application/json"} if hf_token else {"Content-Type": "application/json"}
         payload = {
             "age_estime": float(age),
             "Tranche_effectif_num": int(effectif),
@@ -93,7 +109,6 @@ def render_simulation_page():
                 diag = res.get("diagnostic", {})
                 profil = str(diag.get("profil_global", "INCONNU")).upper().strip()
                 
-                # --- RÉINTÉGRATION DES EFFETS ---
                 if "SAIN" in profil:
                     st.balloons()
                 elif "CRITIQUE" in profil:
