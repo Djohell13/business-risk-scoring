@@ -106,7 +106,10 @@ with st.container(border=True):
         st.markdown("💼 20 ans d'Expertise Bancaire")
     with c2:
         st.markdown("<h1 class='main-title'>🛡️ Projet Égide : le carnet de santé économique au service du développement</h1>", unsafe_allow_html=True)
-        st.markdown("<p class='intro-text'><strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise...</p>", unsafe_allow_html=True)
+        st.markdown("<p class='intro-text'><strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise. L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
+            nécessaires à 1, 2 et 3 ans afin de garantir une croissance pérenne.
+            </p>
+            """, unsafe_allow_html=True)
         st.markdown("#### 🎯 Ambitions : Planification des leviers de soutien")
         a1, a2 = st.columns(2)
         with a1: st.markdown("- **Anticipation de Trésorerie**\n- **Soutien Social & Fiscal**")
