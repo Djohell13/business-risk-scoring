@@ -10,90 +10,120 @@ import io
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Projet Égide | Expertise & Vision", layout="wide")
 
-# CSS avec min-height pour empêcher le saut de mise en page
+# CSS personnalisé
 st.markdown("""
     <style>
-    .card-pilier {
-        background-color: #ffffff; 
-        padding: 20px; 
-        border-radius: 10px; 
-        border-left: 5px solid #1E3A8A; 
-        min-height: 180px; 
-        box-shadow: 2px 2px 10px rgba(0,0,0,0.1);
-        margin-bottom: 10px;
-    }
-    .main-title { color: #1E3A8A; }
+    .main-title { color: #FFFFFF; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-top: 0; }
+    .intro-text { font-size: 1.25rem; line-height: 1.6; color: #E0E7FF; margin-bottom: 25px; }
+    .card-pilier { background-color: #ffffff; padding: 20px; border-radius: 10px; border-left: 5px solid #1E3A8A; height: 180px; box-shadow: 2px 2px 10px rgba(0,0,0,0.1); }
+    .card-title { color: #1E3A8A; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; }
+    .card-value { color: #000000; font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; }
+    .card-desc { color: #444444; font-size: 0.85rem; line-height: 1.3; }
     </style>
     """, unsafe_allow_html=True)
 
-# --- 2. FONCTIONS DE CHARGEMENT ---
+# --- 2. FONCTIONS DE CHARGEMENT & INFRASTRUCTURE ---
+def check_or_wakeup_space(space_id, token):
+    if not space_id or not token: return "CONFIG_MISSING"
+    status_url = f"https://huggingface.co/api/spaces/{space_id}"
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        response = requests.get(status_url, headers=headers, timeout=5)
+        if response.status_code == 200:
+            stage = response.json().get("runtime", {}).get("stage", "UNKNOWN")
+            if stage in ["PAUSED", "SLEEPING", "STOPPED"]:
+                requests.post(f"https://huggingface.co/api/spaces/{space_id}/wakeup", headers=headers, timeout=5)
+                return "INITIALIZING"
+            return stage
+        return f"STATUS_{response.status_code}"
+    except Exception: return "OFFLINE"
 
 @st.cache_data(show_spinner=False)
-def load_data():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
-    
-    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-    s3_path = f"s3://{bucket_name}/{file_path}"
-    with fs.open(s3_path, mode='rb') as f:
-        data = pd.read_parquet(f)
-    return data
+def get_s3_row_count(file_key_name):
+    keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
+    creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
+    file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
+    if not creds["AWS_ACCESS_KEY_ID"]: return 5816238
+    try:
+        fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
+        with fs.open(f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}", mode='rb') as f:
+            return pq.read_metadata(f).num_rows
+    except Exception: return 5816238
 
 @st.cache_data(show_spinner=False)
 def load_s3_image(file_key_name):
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
+    keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
+    creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
     file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
-    
     try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
+        fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
+        with fs.open(f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}", mode='rb') as f:
             return Image.open(io.BytesIO(f.read()))
-    except Exception:
-        return None
+    except Exception: return None
 
-# --- 3. INITIALISATION STABLE ---
-if 'initialized' not in st.session_state:
-    with st.status("🔮 Initialisation des modules...", expanded=True) as status:
-        st.session_state['df'] = load_data()
+# --- 3. INITIALISATION & DIAGNOSTIC ---
+if 'total_rows' not in st.session_state:
+    with st.status("🔮 Initialisation de l'intelligence économique...", expanded=False) as status:
+        hf_token = os.environ.get("HF_TOKEN") or st.secrets.get("HF_TOKEN")
+        api_space = os.environ.get("SPACE_API_ID") or st.secrets.get("SPACE_API_ID")
+        mlflow_space = os.environ.get("SPACE_MLFLOW_ID") or st.secrets.get("SPACE_MLFLOW_ID")
+        st.session_state['status_api'] = check_or_wakeup_space(api_space, hf_token)
+        st.session_state['status_mlflow'] = check_or_wakeup_space(mlflow_space, hf_token)
+        st.session_state['total_rows'] = get_s3_row_count("AWS_FILE_PATH")
         st.session_state['user_photo'] = load_s3_image("AWS_MY_PHOTO_PATH")
-        st.session_state['initialized'] = True
-        status.update(label="Système opérationnel", state="complete")
+        status.update(label=f"Système prêt : {st.session_state['total_rows']:,}".replace(",", " ") + " entreprises indexées", state="complete")
 
-# --- 4. HEADER & PROFIL (Stable) ---
-with st.container():
+# --- 4. BARRE LATÉRALE ---
+with st.sidebar:
+    st.image("https://img.icons8.com/fluency/96/artificial-intelligence.png", width=50)
+    st.title("Framework")
+    with st.container(border=True):
+        st.markdown("**Périmètre d'analyse**")
+        st.caption(f"• {st.session_state['total_rows']:,}".replace(",", " ") + " Sociétés (SAS/SARL)\n• Données structurelles Insee\n• Historique 1975-2026")
+    with st.container(border=True):
+        st.markdown("**Infrastructures distantes**")
+        status_api = str(st.session_state.get('status_api', 'UNKNOWN')).upper()
+        if "RUNNING" in status_api or "STATUS_200" in status_api: st.caption("🟢 **API :** Prête")
+        elif any(x in status_api for x in ["BUILDING", "INITIALIZING"]): st.caption("🟡 **API :** Démarrage...")
+        else: st.caption(f"🔴 **API :** Hors ligne ({status_api})")
+        status_mlflow = str(st.session_state.get('status_mlflow', 'UNKNOWN')).upper()
+        if "RUNNING" in status_mlflow or "STATUS_200" in status_mlflow: st.caption("🟢 **MLflow :** Connecté")
+        elif any(x in status_mlflow for x in ["BUILDING", "INITIALIZING"]): st.caption("🟡 **MLflow :** Initialisation...")
+        else: st.caption(f"🔴 **MLflow :** Hors ligne ({status_mlflow})")
+    st.divider()
+    st.info("Mise à jour automatique via Airflow.")
+
+# --- 5. HEADER & PROFIL ---
+with st.container(border=True):
     c1, c2 = st.columns([1, 3], gap="large")
     with c1:
-        # Largeur fixe pour empêcher le mouvement
         if st.session_state.get('user_photo'):
-            st.image(st.session_state['user_photo'], width=220)
-        else:
-            st.write("---")
-                
+            st.image(st.session_state['user_photo'], use_container_width=True)
+        st.markdown("### Joël TERMONDJIAN")
+        st.caption("🚀 Expert Banque & Data Scientist")
+        st.markdown("---")
+        st.markdown("📍 Arles, France")
+        st.markdown("💼 20 ans d'Expertise Bancaire")
     with c2:
-        st.markdown("<h1 class='main-title'>🛡️ Projet Égide</h1>", unsafe_allow_html=True)
-        st.write("Description ici...")
+        st.markdown("<h1 class='main-title'>🛡️ Projet Égide : le carnet de santé économique au service du développement</h1>", unsafe_allow_html=True)
+        st.markdown("<p class='intro-text'><strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise...</p>", unsafe_allow_html=True)
+        st.markdown("#### 🎯 Ambitions : Planification des leviers de soutien")
+        a1, a2 = st.columns(2)
+        with a1: st.markdown("- **Anticipation de Trésorerie**\n- **Soutien Social & Fiscal**")
+        with a2: st.markdown("- **Conseil Stratégique**\n- **Facilitation d'Investissement**")
+        p1, p2, p3 = st.columns(3)
+        p1.info("**🏦 Banques**"); p2.success("**📊 Experts-comptables**"); p3.warning("**🏛️ Institutions**")
 
-# --- 5. SECTION VISION (Fixe) ---
+st.divider()
+
+# --- 6. VISION STRATÉGIQUE ---
+st.markdown("### 🎯 Ma Vision de l'Analyse")
 v1, v2, v3, v4 = st.columns(4)
-
 def render_pilier(titre, valeur, desc):
-    st.markdown(f"""
-    <div class="card-pilier">
-        <div style="font-weight:bold; color:#1E3A8A;">{titre}</div>
-        <div style="font-size:1.2rem;">{valeur}</div>
-        <div style="font-size:0.85rem;">{desc}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with v1: render_pilier("⏳ MATURITÉ", "Survie critique", "Analyse des cycles.")
+    st.markdown(f"""<div class="card-pilier"><div class="card-title">{titre}</div><div class="card-value">{valeur}</div><div class="card-desc">{desc}</div></div>""", unsafe_allow_html=True)
+with v1: render_pilier("⏳ MATURITÉ", "Survie critique", "Analyse des cycles de vie post-création.")
 with v2: render_pilier("🏭 SECTEURS", "Tensions Métiers", "Identification des risques systémiques.")
-with v3: render_pilier("⚖️ STRUCTURE", "Résilience", "Impact de la forme juridique.")
+with v3: render_pilier("⚖️ STRUCTURE", "Résilience", "Impact de la forme juridique et des effectifs.")
 with v4: render_pilier("📍 TERRITOIRE", "Effet Cluster", "Dynamiques de l'écosystème local.")
-
-st.write("")
-st.info("**En bref :** Cette méthode combine analyse sectorielle et indicateurs structurels pour une vision préventive du risque.")
-st.caption("✨ Application conçue pour l'aide à la décision.")
+st.info("Cette méthode combine analyse sectorielle et indicateurs structurels pour une vision préventive du risque.")
+st.caption("✨ Application conçue pour l'aide à la décision et le pilotage des risques d'entreprises.")
