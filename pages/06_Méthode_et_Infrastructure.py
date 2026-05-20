@@ -6,14 +6,31 @@ import pandas as pd
 # --- CONFIGURATION ---
 st.set_page_config(page_title="Audit & Méthodologie", layout="wide")
 
-# --- CHARGEMENT AUTOMATIQUE (POUR ÉVITER LE KEYERROR) ---
+# --- FONCTION DE RÉCUPÉRATION SÉCURISÉE (NO CRASH) ---
+def get_config(key):
+    # On vérifie d'abord les variables d'environnement (là où HF met tes Secrets)
+    val = os.environ.get(key)
+    if val:
+        return val
+    # Si non trouvé, on tente st.secrets sans risquer l'erreur fatale
+    try:
+        return st.secrets.get(key)
+    except:
+        return None
+
+# --- CHARGEMENT AUTOMATIQUE ---
 @st.cache_data(show_spinner=False)
 def load_data_from_s3():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = st.secrets.get("AWS_FILE_PATH") 
+    aws_key = get_config("AWS_ACCESS_KEY_ID")
+    aws_secret = get_config("AWS_SECRET_ACCESS_KEY")
+    bucket = get_config("AWS_BUCKET_NAME")
+    file_path = get_config("AWS_FILE_PATH")
     
+    # On s'assure que tout est là avant de lancer s3fs
+    if not all([aws_key, aws_secret, bucket, file_path]):
+        st.error("Configuration AWS manquante : vérifiez vos variables dans Settings.")
+        return None
+        
     fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
     with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
         return pd.read_parquet(f)
@@ -88,25 +105,24 @@ with right_col:
     with st.container(border=True):
         st.markdown("#### 📊 État du Périmètre Étudié")
         
-        # On calcule les chiffres en temps réel à partir de ton fichier chargé
-        df_master = st.session_state['df_preds']
-        
-        total_rows = len(df_master)
-        nb_vivantes = len(df_master[df_master['fermeture'] == 0])
-        nb_fermees = len(df_master[df_master['fermeture'] == 1])
-        
-        # Affichage dynamique avec les chiffres réels du fichier
-        st.markdown(f"""
-        - **Volume total traité :** {total_rows:,}
-        - **Établissements actifs (Scorés) :** **{nb_vivantes:,}**
-        - **Historique de défaillances :** **{nb_fermees:,}**
-        """)
-        
-        # La barre de progression représente maintenant le ratio réel Vivantes/Total
-        ratio = nb_vivantes / total_rows
-        st.progress(ratio)
-        
-        st.caption(f"Taux d'activité du périmètre : {ratio*100:.1f}%")
+        # Calculs dynamiques
+        if st.session_state['df_preds'] is not None:
+            df_master = st.session_state['df_preds']
+            total_rows = len(df_master)
+            nb_vivantes = len(df_master[df_master['fermeture'] == 0])
+            nb_fermees = len(df_master[df_master['fermeture'] == 1])
+            
+            st.markdown(f"""
+            - **Volume total traité :** {total_rows:,}
+            - **Établissements actifs (Scorés) :** **{nb_vivantes:,}**
+            - **Historique de défaillances :** **{nb_fermees:,}**
+            """)
+            
+            ratio = nb_vivantes / total_rows if total_rows > 0 else 0
+            st.progress(ratio)
+            st.caption(f"Taux d'activité du périmètre : {ratio*100:.1f}%")
+        else:
+            st.warning("Données non chargées.")
 
 st.divider()
 
@@ -117,7 +133,6 @@ Avant la mise en production, chaque variable a subi un audit statistique complet
 les corrélations réelles des faux signaux (biais géographiques ou saisonniers).
 """)
 
-# Rappel des piliers
 eda1, eda2, eda3, eda4 = st.columns(4)
 eda1.metric("Géographie", "95 Dépts", "Analysés")
 eda2.metric("Secteurs", "21 Sections", "APE")
