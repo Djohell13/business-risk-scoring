@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import requests
+import s3fs
+import os
 
 # 1. Configuration de la page
 st.set_page_config(page_title="Projection Stratégique", layout="wide")
@@ -15,14 +17,33 @@ def get_france_geojson():
     except:
         return None
 
-# --- CHARGEMENT & FILTRAGE ---
-if 'df_preds' in st.session_state:
+# --- CHARGEMENT & FILTRAGE (VERSION ROBUSTE) ---
+
+@st.cache_data(show_spinner=True)
+def load_data_from_s3():
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
+    # Utilise le nom de la clé dans ton secrets.toml
+    file_path = st.secrets.get("AWS_FILE_PATH") 
+    
+    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+    with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
+        return pd.read_parquet(f)
+
+# Récupération des données
+if 'df_preds' not in st.session_state or st.session_state['df_preds'] is None:
+    with st.spinner("Analyse des flux de données en cours..."):
+        st.session_state['df_preds'] = load_data_from_s3()
+
+# Traitement
+if st.session_state['df_preds'] is not None:
     df_raw = st.session_state['df_preds'].copy()
     df_proj = df_raw[df_raw['Statut_Expert'] != '⚫ FERMÉ'].copy()
     df_proj["dep_code"] = df_proj["Code du département de l'établissement"].astype(str).str.strip().str.zfill(2)
     df_proj = df_proj[~df_proj["dep_code"].str.startswith('97')]
 else:
-    st.warning("⚠️ Données non chargées.")
+    st.error("❌ Erreur critique : impossible de charger le fichier de prédictions.")
     st.stop()
 
 # --- SIDEBAR : DÉFINITIONS ---
@@ -37,7 +58,7 @@ with st.sidebar:
     st.caption("Cela permet d'isoler le flux de dégradation futur du stock de risque actuel.")
 
 # --- TITRE PRINCIPAL ---
-st.title("🔮 5. Horizon 2026-2029 : Pilotage de la Résilience Territoriale .")
+st.title("🔮 5. Horizon 2026-2029 : Pilotage de la Résilience Territoriale.")
 
 # --- BLOC MÉTHODOLOGIQUE COMPLET ---
 with st.container(border=True):

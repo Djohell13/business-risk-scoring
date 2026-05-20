@@ -1,7 +1,27 @@
 import streamlit as st
+import s3fs
+import os
+import pandas as pd
 
 # --- CONFIGURATION ---
 st.set_page_config(page_title="Audit & Méthodologie", layout="wide")
+
+# --- CHARGEMENT AUTOMATIQUE (POUR ÉVITER LE KEYERROR) ---
+@st.cache_data(show_spinner=False)
+def load_data_from_s3():
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
+    file_path = st.secrets.get("AWS_FILE_PATH") 
+    
+    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+    with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
+        return pd.read_parquet(f)
+
+# Initialisation sécurisée
+if 'df_preds' not in st.session_state or st.session_state['df_preds'] is None:
+    with st.spinner("Chargement des données de référence..."):
+        st.session_state['df_preds'] = load_data_from_s3()
 
 # --- TITRE ---
 st.title("⚙️ 6. Infrastructure & Ingénierie des Données")
@@ -20,12 +40,12 @@ col1, col2, col3, col4 = st.columns(4)
 with col1:
     st.markdown("### 📥 1. Acquisition")
     st.write("**Source :** Flux SIRENE (Insee).")
-    st.write("**Volume Brut :** 3,4 Millions de sociétés analysées.")
+    st.write("**Volume Brut :** 6,6 Millions de sociétés analysées.")
     st.caption("Récupération en temps réel des créations, modifications et radiations.")
 
 with col2:
     st.markdown("### 🔍 2. Filtrage")
-    st.write("**Population cible :** 1,2 Millions d'entités.")
+    st.write("**Population cible :** 5,8 Millions d'entités.")
     st.write("**Critères :** SAS & SARL, < 50 salariés, Bilans publics.")
     st.caption("Focus sur le segment le plus dynamique et le plus exposé du tissu français.")
 
@@ -66,17 +86,27 @@ with left_col:
 
 with right_col:
     with st.container(border=True):
-        st.markdown("#### Distribution de la Population")
+        st.markdown("#### 📊 État du Périmètre Étudié")
+        
+        # On calcule les chiffres en temps réel à partir de ton fichier chargé
+        df_master = st.session_state['df_preds']
+        
+        total_rows = len(df_master)
+        nb_vivantes = len(df_master[df_master['fermeture'] == 0])
+        nb_fermees = len(df_master[df_master['fermeture'] == 1])
+        
+        # Affichage dynamique avec les chiffres réels du fichier
         st.markdown(f"""
-        - **Total SIRENE :** 3 400 000
-        - **Filtre Forme Juridique (SAS/SARL) :** - 1 200 000
-        - **Filtre Taille (< 50 sal) :** - 800 000
-        - **Filtre Bilans Publics :** - 200 000
-        ---
-        - **Population Finale Étudiée : 1 200 000**
+        - **Volume total traité :** {total_rows:,}
+        - **Établissements actifs (Scorés) :** **{nb_vivantes:,}**
+        - **Historique de défaillances :** **{nb_fermees:,}**
         """)
-        st.progress(0.35)
-        st.caption("Ratio de sélection : 35% du tissu économique global.")
+        
+        # La barre de progression représente maintenant le ratio réel Vivantes/Total
+        ratio = nb_vivantes / total_rows
+        st.progress(ratio)
+        
+        st.caption(f"Taux d'activité du périmètre : {ratio*100:.1f}%")
 
 st.divider()
 
