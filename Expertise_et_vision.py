@@ -106,27 +106,53 @@ with st.container(border=True):
         st.markdown("💼 20 ans d'Expertise Bancaire")
     with c2:
         st.markdown("<h1 class='main-title'>🛡️ Projet Égide : le carnet de santé économique au service du développement</h1>", unsafe_allow_html=True)
-        st.markdown("<p class='intro-text'><strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise. L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
+        st.markdown("""
+            <p class='intro-text'>
+            <strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise. 
+            L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
             nécessaires à 1, 2 et 3 ans afin de garantir une croissance pérenne.
             </p>
             """, unsafe_allow_html=True)
+        
+        # --- SECTION AMBITION ---
         st.markdown("#### 🎯 Ambitions : Planification des leviers de soutien")
         a1, a2 = st.columns(2)
-        with a1: st.markdown("- **Anticipation de Trésorerie**\n- **Soutien Social & Fiscal**")
-        with a2: st.markdown("- **Conseil Stratégique**\n- **Facilitation d'Investissement**")
+        with a1:
+            st.markdown("""
+            - **Anticipation de Trésorerie :** Identifier les cycles nécessitant un renforcement des lignes de court terme (indice de besoin financier).
+            - **Soutien Social & Fiscal :** Planifier les moments clés pour solliciter des dispositifs d'aide ou d'étalement (ex: URSSAF).
+            """)
+        with a2:
+            st.markdown("""
+            - **Conseil Stratégique :** Apporter aux experts-comptables une vision prospective pour un accompagnement adapté et cadencé.
+            - **Facilitation d'Investissement :** Détecter les fenêtres d'opportunité pour le financement d'actifs et l'accès aux aides publiques.
+            """)
+
+        st.write("") 
         p1, p2, p3 = st.columns(3)
-        p1.info("**🏦 Banques**"); p2.success("**📊 Experts-comptables**"); p3.warning("**🏛️ Institutions**")
+        p1.info("**🏦 Banques**\n\nPasser d'une analyse de risque à une approche de conseil en financement proactif.")
+        p2.success("**📊 Experts-comptables**\n\nÉtablir une feuille de route stratégique basée sur les besoins réels de l'entreprise.")
+        p3.warning("**🏛️ Institutions**\n\nPiloter la vitalité du tissu local en ciblant les leviers de soutien.")
 
 st.divider()
 
 # --- 6. VISION STRATÉGIQUE ---
 st.markdown("### 🎯 Ma Vision de l'Analyse")
+st.write("L'analyse ne se limite pas aux chiffres, elle décrypte l'ADN profond de l'entreprise.")
+st.write("")
 v1, v2, v3, v4 = st.columns(4)
+
 def render_pilier(titre, valeur, desc):
     st.markdown(f"""<div class="card-pilier"><div class="card-title">{titre}</div><div class="card-value">{valeur}</div><div class="card-desc">{desc}</div></div>""", unsafe_allow_html=True)
+
 with v1: render_pilier("⏳ MATURITÉ", "Survie critique", "Analyse des cycles de vie post-création.")
 with v2: render_pilier("🏭 SECTEURS", "Tensions Métiers", "Identification des risques systémiques.")
 with v3: render_pilier("⚖️ STRUCTURE", "Résilience", "Impact de la forme juridique et des effectifs.")
 with v4: render_pilier("📍 TERRITOIRE", "Effet Cluster", "Dynamiques de l'écosystème local.")
-st.info("Cette méthode combine analyse sectorielle et indicateurs structurels pour une vision préventive du risque.")
+
+st.write("")
+st.info("""
+**En bref :** Cette méthode combine analyse sectorielle et indicateurs structurels pour une vision préventive du risque. 
+L'objectif est de comprendre la mécanique de l'entreprise pour mieux protéger son avenir.
+""")
 st.caption("✨ Application conçue pour l'aide à la décision et le pilotage des risques d'entreprises.")
