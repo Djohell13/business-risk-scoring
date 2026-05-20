@@ -29,9 +29,21 @@ st.markdown("""
 # --- 2. FONCTIONS (Optimisées) ---
 @st.cache_data(show_spinner=False)
 def load_data():
-    # Centralise ici ton chargement pour éviter les re-chargements
-    # ... ton code load_s3_file actuel ...
-    return data 
+    # 1. Récupérer les credentials
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
+    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
+
+    # 2. Lire le fichier et stocker le résultat dans la variable 'data'
+    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+    s3_path = f"s3://{bucket_name}/{file_path}"
+    
+    with fs.open(s3_path, mode='rb') as f:
+        data = pd.read_parquet(f)
+    
+    # 3. Retourner la variable
+    return data
 
 # --- 3. INITIALISATION STABLE ---
 if 'initialized' not in st.session_state:
