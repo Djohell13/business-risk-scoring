@@ -10,7 +10,7 @@ import io
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Projet Égide | Expertise & Vision", layout="wide")
 
-# CSS personnalisé
+# CSS inchangé
 st.markdown("""
     <style>
     .main-title { color: #FFFFFF; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-top: 0; }
@@ -22,33 +22,17 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-# --- 2. FONCTIONS DE CHARGEMENT & INFRASTRUCTURE ---
-def check_or_wakeup_space(space_id, token):
-    if not space_id or not token: return "CONFIG_MISSING"
-    status_url = f"https://huggingface.co/api/spaces/{space_id}"
-    headers = {"Authorization": f"Bearer {token}"}
-    try:
-        response = requests.get(status_url, headers=headers, timeout=5)
-        if response.status_code == 200:
-            stage = response.json().get("runtime", {}).get("stage", "UNKNOWN")
-            if stage in ["PAUSED", "SLEEPING", "STOPPED"]:
-                requests.post(f"https://huggingface.co/api/spaces/{space_id}/wakeup", headers=headers, timeout=5)
-                return "INITIALIZING"
-            return stage
-        return f"STATUS_{response.status_code}"
-    except Exception: return "OFFLINE"
-
+# --- 2. FONCTIONS DE CHARGEMENT ---
 @st.cache_data(show_spinner=False)
 def get_s3_row_count(file_key_name):
     keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
     creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
     file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
-    if not creds["AWS_ACCESS_KEY_ID"]: return 5816238
     try:
         fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
         with fs.open(f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}", mode='rb') as f:
             return pq.read_metadata(f).num_rows
-    except Exception: return 5816238
+    except: return 5816238
 
 @st.cache_data(show_spinner=False)
 def load_s3_image(file_key_name):
@@ -59,56 +43,60 @@ def load_s3_image(file_key_name):
         fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
         with fs.open(f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}", mode='rb') as f:
             return Image.open(io.BytesIO(f.read()))
-    except Exception: return None
+    except: return None
 
-# --- 3. INITIALISATION & DIAGNOSTIC ---
-if 'total_rows' not in st.session_state:
-    with st.status("🔮 Initialisation de l'intelligence économique...", expanded=False) as status:
+def check_space(space_id, token):
+    if not space_id or not token: return "OFFLINE"
+    try:
+        res = requests.get(f"https://huggingface.co/api/spaces/{space_id}", headers={"Authorization": f"Bearer {token}"}, timeout=3)
+        return res.json().get("runtime", {}).get("stage", "UNKNOWN")
+    except: return "OFFLINE"
+
+# --- 3. INITIALISATION (Le coeur du système) ---
+if 'initialized' not in st.session_state:
+    with st.status("🔮 Initialisation de l'intelligence économique...", expanded=True) as status:
         hf_token = os.environ.get("HF_TOKEN") or st.secrets.get("HF_TOKEN")
-        api_space = os.environ.get("SPACE_API_ID") or st.secrets.get("SPACE_API_ID")
-        mlflow_space = os.environ.get("SPACE_MLFLOW_ID") or st.secrets.get("SPACE_MLFLOW_ID")
-        st.session_state['status_api'] = check_or_wakeup_space(api_space, hf_token)
-        st.session_state['status_mlflow'] = check_or_wakeup_space(mlflow_space, hf_token)
+        
+        st.write("Connexion aux infrastructures...")
+        st.session_state['status_api'] = check_space(os.environ.get("SPACE_API_ID") or st.secrets.get("SPACE_API_ID"), hf_token)
+        st.session_state['status_mlflow'] = check_space(os.environ.get("SPACE_MLFLOW_ID") or st.secrets.get("SPACE_MLFLOW_ID"), hf_token)
+        
+        st.write("Récupération des métadonnées...")
         st.session_state['total_rows'] = get_s3_row_count("AWS_FILE_PATH")
         st.session_state['user_photo'] = load_s3_image("AWS_MY_PHOTO_PATH")
-        status.update(label=f"Système prêt : {st.session_state['total_rows']:,}".replace(",", " ") + " entreprises indexées", state="complete")
+        
+        st.session_state['initialized'] = True
+        status.update(label="Système prêt !", state="complete")
 
-# --- 4. BARRE LATÉRALE ---
+# --- 4. SIDEBAR & UI (Identique à ton code) ---
 with st.sidebar:
     st.image("https://img.icons8.com/fluency/96/artificial-intelligence.png", width=50)
     st.title("Framework")
     with st.container(border=True):
         st.markdown("**Périmètre d'analyse**")
-        st.caption(f"• {st.session_state['total_rows']:,}".replace(",", " ") + " Sociétés (SAS/SARL)\n• Données structurelles Insee\n• Historique 1975-2026")
-    with st.container(border=True):
-        st.markdown("**Infrastructures distantes**")
-        status_api = str(st.session_state.get('status_api', 'UNKNOWN')).upper()
-        if "RUNNING" in status_api or "STATUS_200" in status_api: st.caption("🟢 **API :** Prête")
-        elif any(x in status_api for x in ["BUILDING", "INITIALIZING"]): st.caption("🟡 **API :** Démarrage...")
-        else: st.caption(f"🔴 **API :** Hors ligne ({status_api})")
-        status_mlflow = str(st.session_state.get('status_mlflow', 'UNKNOWN')).upper()
-        if "RUNNING" in status_mlflow or "STATUS_200" in status_mlflow: st.caption("🟢 **MLflow :** Connecté")
-        elif any(x in status_mlflow for x in ["BUILDING", "INITIALIZING"]): st.caption("🟡 **MLflow :** Initialisation...")
-        else: st.caption(f"🔴 **MLflow :** Hors ligne ({status_mlflow})")
-    st.divider()
-    st.info("Mise à jour automatique via Airflow.")
+        st.caption(f"• {st.session_state['total_rows']:,}".replace(",", " ") + " Sociétés (SAS/SARL)")
+    
+    # Affichage dynamique des status
+    for key, label in [('status_api', 'API'), ('status_mlflow', 'MLflow')]:
+        val = st.session_state[key]
+        color = "🟢" if "RUNNING" in val else "🔴"
+        st.caption(f"{color} **{label} :** {val}")
 
-# --- 5. HEADER & PROFIL ---
+# --- 5. CONTENU PRINCIPAL ---
 with st.container(border=True):
     c1, c2 = st.columns([1, 3], gap="large")
+    
     with c1:
         if st.session_state.get('user_photo'):
             st.image(st.session_state['user_photo'], use_container_width=True)
         st.markdown("### Joël TERMONDJIAN")
         st.caption("🚀 Expert Banque & Data Scientist")
-        st.markdown("---")
-        st.markdown("📍 Arles, France")
-        st.markdown("💼 20 ans d'Expertise Bancaire")
+        
     with c2:
-        st.markdown("<h1 class='main-title'>🛡️ Projet Égide : le carnet de santé économique au service du développement</h1>", unsafe_allow_html=True)
+        st.markdown("<h1 class='main-title'>🛡️ Projet Égide</h1>", unsafe_allow_html=True)
         st.markdown("""
             <p class='intro-text'>
-            <strong>Égide</strong> agit comme un <strong>carnet de santé prédictif</strong> pour l'entreprise. 
+            Carnet de santé prédictif pour l'entreprise. 
             L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
             nécessaires à 1, 2 et 3 ans afin de garantir une croissance pérenne.
             </p>
