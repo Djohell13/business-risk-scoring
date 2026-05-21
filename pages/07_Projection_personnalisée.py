@@ -1,6 +1,7 @@
 import streamlit as st
 import requests
 import pandas as pd
+import os
 
 # --- 1. CONFIGURATION DE LA PAGE ---
 if "set_page_config" not in st.session_state:
@@ -82,8 +83,19 @@ def render_simulation_page():
     # --- 4. TRAITEMENT ET AFFICHAGE DES RÉSULTATS ---
     if submit:
         # Headers avec authentification sécurisée par Token
+        hf_token = os.environ.get("HF_TOKEN")
+        if not hf_token:
+            try:
+                hf_token = st.secrets.get("HF_TOKEN")
+            except:
+                hf_token = None
+
+        if not hf_token:
+            st.error("❌ Clé d'authentification 'HF_TOKEN' manquante. Impossible de contacter l'API.")
+            return
+
         headers = {
-            "Authorization": f"Bearer {st.secrets.get('HF_TOKEN')}",
+            "Authorization": f"Bearer {hf_token}",
             "Content-Type": "application/json"
         }
         
