@@ -81,7 +81,7 @@ with right_col:
         st.markdown("#### 📊 État du Périmètre Étudié")
         
         # Récupération du DataFrame depuis le session_state
-        df_master = st.session_state['df_preds']
+        df_master = df_preds
         
         # Calculs dynamiques en temps réel sur ton dataset
         total_rows = len(df_master)
