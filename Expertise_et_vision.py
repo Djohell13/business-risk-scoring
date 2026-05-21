@@ -10,7 +10,7 @@ import io
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Projet Égide | Expertise & Vision", layout="wide")
 
-# CSS inchangé
+# CSS (inchangé)
 st.markdown("""
     <style>
     .main-title { color: #FFFFFF; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-top: 0; }
@@ -24,15 +24,27 @@ st.markdown("""
 
 # --- 2. FONCTIONS DE CHARGEMENT ---
 @st.cache_data(show_spinner=False)
-def get_s3_row_count(file_key_name):
-    keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_BUCKET_NAME"]
-    creds = {k: os.environ.get(k) or st.secrets.get(k) for k in keys}
-    file_path = os.environ.get(file_key_name) or st.secrets.get(file_key_name)
+def load_global_dataset_s3():
+    """Moteur unique de chargement de la base Parquet globale"""
+    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
+    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
+    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
+    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
+
+    if not aws_key: return None
     try:
-        fs = s3fs.S3FileSystem(key=creds["AWS_ACCESS_KEY_ID"], secret=creds["AWS_SECRET_ACCESS_KEY"], anon=False)
-        with fs.open(f"s3://{creds['AWS_BUCKET_NAME']}/{file_path}", mode='rb') as f:
-            return pq.read_metadata(f).num_rows
-    except: return 5816238
+        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
+        s3_path = f"s3://{bucket_name}/{file_path}"
+        with fs.open(s3_path, mode='rb') as f:
+            df_loaded = pd.read_parquet(f)
+        
+        # Formatage de sécurité pour les dates
+        if "Date_fermeture_finale" in df_loaded.columns:
+            df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
+        return df_loaded
+    except Exception as e:
+        st.error(f"Erreur critique S3 lors du chargement initial : {e}")
+        return None
 
 @st.cache_data(show_spinner=False)
 def load_s3_image(file_key_name):
@@ -52,17 +64,29 @@ def check_space(space_id, token):
         return res.json().get("runtime", {}).get("stage", "UNKNOWN")
     except: return "OFFLINE"
 
-# --- 3. INITIALISATION (Le coeur du système) ---
+# --- 3. INITIALISATION CENTRALISÉE ---
 if 'initialized' not in st.session_state:
     with st.status("🔮 Initialisation de l'intelligence économique...", expanded=True) as status:
         hf_token = os.environ.get("HF_TOKEN") or st.secrets.get("HF_TOKEN")
         
-        st.write("Connexion aux infrastructures...")
+        st.write("📡 1. Connexion aux infrastructures d'API...")
         st.session_state['status_api'] = check_space(os.environ.get("SPACE_API_ID") or st.secrets.get("SPACE_API_ID"), hf_token)
         st.session_state['status_mlflow'] = check_space(os.environ.get("SPACE_MLFLOW_ID") or st.secrets.get("SPACE_MLFLOW_ID"), hf_token)
         
-        st.write("Récupération des métadonnées...")
-        st.session_state['total_rows'] = get_s3_row_count("AWS_FILE_PATH")
+        st.write("🗂️ 2. Téléchargement et indexation de la base de données globale S3...")
+        df_global = load_global_dataset_s3()
+        
+        if df_global is not None:
+            # 🎯 On injecte la base pour TOUTES les pages de l'application
+            st.session_state['df'] = df_global
+            st.session_state['total_rows'] = len(df_global)
+            status.update(label="Système prêt & Données synchronisées !", state="complete")
+        else:
+            st.session_state['total_rows'] = 5816238
+            status.update(label="⚠️ Base de données S3 indisponible", state="error")
+            st.stop()
+            
+        st.write("📸 3. Chargement des ressources visuelles...")
         st.session_state['user_photo'] = load_s3_image("AWS_MY_PHOTO_PATH")
         
         st.session_state['initialized'] = True
