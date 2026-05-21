@@ -2,47 +2,19 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import s3fs
-import os
 from plotly.subplots import make_subplots
 
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Formes et Effectifs", layout="wide")
 
-@st.cache_data(show_spinner=False)
-def load_data_fallback():
-    """Charge la base globale depuis S3 (Partagée entre les pages)"""
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
-    
-    if not aws_key: return None
-    try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        s3_path = f"s3://{bucket_name}/{file_path}"
-        with fs.open(s3_path, mode='rb') as f:
-            df_loaded = pd.read_parquet(f)
-        
-        # Conversion Date impérative pour les colonnes catégorielles
-        if "Date_fermeture_finale" in df_loaded.columns:
-            df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
-        return df_loaded
-    except Exception as e:
-        st.error(f"Erreur S3 : {e}")
-        return None
-
 # --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
-if 'df' not in st.session_state or st.session_state['df'] is None:
-    with st.status("📡 Synchronisation des données globales...", expanded=False) as status:
-        df = load_data_fallback()
-        st.session_state['df'] = df
-        status.update(label="Base globale chargée !", state="complete")
-else:
+if 'df' in st.session_state and st.session_state['df'] is not None:
+    # 🎯 Récupération instantanée du dataset chargé par la page main
     df = st.session_state['df']
-
-if df is None:
-    st.error("❌ Données indisponibles.")
+else:
+    # Sécurité contre les pertes de session sur Hugging Face
+    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+    st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
     st.stop()
 
 # --- 2. FILTRES SIDEBAR ---

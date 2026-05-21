@@ -2,35 +2,12 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import s3fs
-import os
 import requests
 
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Analyse territoriale", layout="wide")
 
-@st.cache_data(show_spinner=False)
-def load_data_fallback():
-    """Charge la base globale depuis S3 (Fallback si absent du session_state)"""
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
-    
-    if not aws_key: return None
-    try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        s3_path = f"s3://{bucket_name}/{file_path}"
-        with fs.open(s3_path, mode='rb') as f:
-            df_loaded = pd.read_parquet(f)
-        
-        if "Date_fermeture_finale" in df_loaded.columns:
-            df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
-        return df_loaded
-    except Exception as e:
-        st.error(f"Erreur S3 : {e}")
-        return None
-
+# On garde le GeoJSON ici car il est exclusif aux cartes de cette page
 @st.cache_data
 def get_geojson():
     """Récupère le fond de carte des départements français"""
@@ -40,21 +17,21 @@ def get_geojson():
     except: 
         return None
 
-# --- RÉCUPÉRATION CENTRALISÉE ---
-if 'df' not in st.session_state or st.session_state['df'] is None:
-    with st.status("📡 Chargement de la cartographie globale...", expanded=False) as status:
-        df = load_data_fallback()
-        st.session_state['df'] = df
-        status.update(label="Base de données chargée !", state="complete")
-else:
+# --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
+    # 🎯 Récupération directe depuis la page main
     df = st.session_state['df']
-
-if df is None:
-    st.error("❌ Données indisponibles.")
+else:
+    # Sécurité Hugging Face
+    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+    st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
     st.stop()
 
+# Récupération du GeoJSON (spécifique à cette page)
+geojson_france = get_geojson()
+
 # --- SÉCURISATION & HARMONISATION DES DEPARTEMENTS ---
-# On applique la transformation sur une copie de sécurité locale pour éviter les effets de bord
+
 df_geo = df.copy()
 col_brute = "Code du département de l'établissement"
 

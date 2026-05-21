@@ -1,8 +1,6 @@
 import streamlit as st
 import requests
 import pandas as pd
-import s3fs
-import os
 
 # --- 1. CONFIGURATION DE LA PAGE ---
 if "set_page_config" not in st.session_state:
@@ -12,22 +10,6 @@ if "set_page_config" not in st.session_state:
 # URL de l'API Hugging Face
 API_URL = "https://djohell-api-business-risk.hf.space/predict"
 
-# --- UTILITAIRE DE CHARGEMENT DE SECOURS (POUR ÉVITER LES ERREURS EN LOCAL) ---
-@st.cache_data(show_spinner=True)
-def load_data_fallback_s3():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = st.secrets.get("AWS_FILE_PATH") 
-    
-    if not aws_key or not aws_secret or not bucket or not file_path:
-        st.error("❌ Configuration AWS manquante dans les variables d'environnement ou secrets.toml.")
-        st.stop()
-        
-    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-    with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
-        return pd.read_parquet(f)
-
 def render_simulation_page():
     st.title("7. 🧪 Projection Personnalisée de Résilience")
     st.markdown("""
@@ -36,15 +18,14 @@ def render_simulation_page():
     st.divider()
     
     # --- 2. RÉCUPÉRATION INTELLIGENTE DES DONNÉES ---
-    if 'df' not in st.session_state or st.session_state['df'] is None:
-        with st.spinner("🔄 Mode local/direct détecté : Initialisation des référentiels géographiques et sectoriels..."):
-            try:
-                st.session_state['df'] = load_data_fallback_s3()
-            except Exception as e:
-                st.error(f"❌ Erreur lors du chargement des données : {e}")
-                st.stop()
-
-    df = st.session_state['df']
+    if 'df' in st.session_state and st.session_state['df'] is not None:
+        # 🎯 Récupération instantanée du dataset global chargé à l'accueil
+        df = st.session_state['df']
+    else:
+        # Sécurité Hugging Face si la session a sauté en cours de route
+        st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+        st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
+        st.stop()
 
     # Identification intelligente des colonnes du dataset
     col_dept = next((c for c in df.columns if "dept" in c.lower() or "département" in c.lower()), None)

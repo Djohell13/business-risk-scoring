@@ -15,17 +15,23 @@ def get_france_geojson():
     except:
         return None
 
-# --- CHARGEMENT & FILTRAGE (LOGIQUE INTER-PAGES COHÉRENTE) ---
-if 'df_preds' in st.session_state and st.session_state['df_preds'] is not None:
-    df_raw = st.session_state['df_preds'].copy()
+# --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
+    # 🎯 Récupération directe du dataset global de la main
+    df_raw = st.session_state['df'].copy()
     
     # Nettoyage et préparation des données de projection
     df_proj = df_raw[df_raw['Statut_Expert'] != '⚫ FERMÉ'].copy()
-    df_proj["dep_code"] = df_proj["Code du département de l'établissement"].astype(str).str.strip().str.zfill(2)
+    
+    # Nettoyage robuste des codes départements (gère les formats textes et numériques)
+    df_proj["dep_code"] = df_proj["Code du département de l'établissement"].astype(str).str.strip().str.replace(r'\.0$', '', regex=True).str.zfill(2)
+    
     # Exclusion des DOM-TOM pour focaliser l'analyse cartographique métropolitaine
     df_proj = df_proj[~df_proj["dep_code"].str.startswith('97')]
 else:
-    st.warning("⚠️ Données non chargées. Veuillez d'abord consulter l'onglet 'Expertise et vision' pour initialiser la base de prédictions.")
+    # Sécurité Hugging Face si la session est coupée
+    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+    st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
     st.stop()
 
 # --- SIDEBAR : DÉFINITIONS ---

@@ -1,37 +1,18 @@
 import streamlit as st
-import s3fs
-import os
 import pandas as pd
 
 # --- CONFIGURATION ---
 st.set_page_config(page_title="Audit & Méthodologie", layout="wide")
 
-# --- CHARGEMENT & FILTRAGE (FONCTIONNEL EN LOCAL ET EN PROD) ---
-
-@st.cache_data(show_spinner=True)
-def load_data_fallback_s3():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = st.secrets.get("AWS_FILE_PATH") 
-    
-    if not aws_key or not aws_secret or not bucket or not file_path:
-        st.error("❌ Configuration AWS manquante dans les variables d'environnement ou secrets.toml.")
-        st.stop()
-        
-    fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-    with fs.open(f"s3://{bucket}/{file_path}", mode='rb') as f:
-        return pd.read_parquet(f)
-
-# Initialisation sécurisée : charge depuis S3 si session_state est vide
-if 'df_preds' not in st.session_state or st.session_state['df_preds'] is None:
-    with st.spinner("Chargement des données de référence..."):
-        try:
-            st.session_state['df_preds'] = load_data_fallback_s3()
-        except Exception as e:
-            st.error(f"❌ Impossible de charger les données de secours : {e}")
-            st.warning("⚠️ Assure-toi que ton fichier `secrets.toml` est bien configuré en local.")
-            st.stop()
+# --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
+    # 🎯 Récupération directe depuis la page main pour éviter les doublons S3
+    df_preds = st.session_state['df']
+else:
+    # Sécurité Hugging Face si la session a sauté en cours de route
+    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+    st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
+    st.stop()
 
 # --- TITRE ---
 st.title("⚙️ 6. Infrastructure & Ingénierie des Données")

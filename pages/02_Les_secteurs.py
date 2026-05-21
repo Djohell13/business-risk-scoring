@@ -2,25 +2,16 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import s3fs
-import os
 
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Firmographie - Secteurs", layout="wide")
 
-@st.cache_data(show_spinner=False)
-def load_sector_data_optimized():
-    """Charge uniquement les colonnes sectorielles requises pour la page 2"""
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
+# --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
+    # 🎯 On récupère la base globale chargée sur la main
+    df_raw = st.session_state['df']
     
-    if not aws_key or not aws_secret or not bucket_name or not file_path:
-        st.error("Identifiants AWS S3 manquants dans les secrets ou l'environnement.")
-        return None
-        
-    # Liste stricte des colonnes nécessaires pour cette page
+    # 🎯 On recrée ton optimisation RAM localement sans re-télécharger le fichier
     required_columns = [
         "Code du département de l'établissement",
         "fermeture",
@@ -30,40 +21,15 @@ def load_sector_data_optimized():
         "libelle_section_ape"
     ]
     
-    try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        s3_path = f"s3://{bucket_name}/{file_path}"
-        with fs.open(s3_path, mode='rb') as f:
-            df_loaded = pd.read_parquet(f, columns=required_columns)
-        
-        if "Date_fermeture_finale" in df_loaded.columns:
-            df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
-            
-        # Conversion en 'category' pour économiser la RAM sur les chaînes de caractères répétitives
-        for col in ["Code du département de l'établissement", "code_ape", "libelle_section_ape"]:
-            if col in df_loaded.columns:
-                df_loaded[col] = df_loaded[col].astype("category")
-                
-        return df_loaded
-    except Exception as e:
-        st.error(f"Erreur de lecture S3 ou Parquet : {e}")
-        return None
-
-# --- LOGIQUE DE RÉCUPÉRATION ISOLÉE ---
-if 'df_sectoriel' not in st.session_state or st.session_state['df_sectoriel'] is None:
-    with st.status("📡 Synchronisation des données sectorielles (Optimisée)...", expanded=True) as status:
-        df = load_sector_data_optimized()
-        if df is not None:
-            st.session_state['df_sectoriel'] = df
-            status.update(label="Base sectorielle chargée avec succès !", state="complete", expanded=False)
-        else:
-            status.update(label="Échec du chargement sectoriel", state="error")
-            st.stop()
+    # On ne garde que ce qui est nécessaire pour cette page et on convertit en catégorie
+    df = df_raw[required_columns].copy()
+    for col in ["Code du département de l'établissement", "code_ape", "libelle_section_ape"]:
+        if col in df.columns:
+            df[col] = df[col].astype("category")
 else:
-    df = st.session_state['df_sectoriel']
-
-if df is None:
-    st.error("❌ Données indisponibles.")
+    # Sécurité Hugging Face
+    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
+    st.info("💡 *Pourquoi ? Le dataset global s'initialise uniquement sur la page principale pour garantir la fluidité des filtres.*")
     st.stop()
 
 # --- 2. FILTRES SIDEBAR ---
