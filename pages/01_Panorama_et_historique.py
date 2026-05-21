@@ -9,45 +9,37 @@ import os
 st.set_page_config(page_title="Egide - Diagnostic Firmographique", layout="wide")
 
 @st.cache_data(show_spinner=False)
-def load_data_optimized():
-    """Charge UNIQUEMENT les colonnes nécessaires pour économiser la RAM"""
+def load_data_fallback():
     aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
     aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
     bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
     file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
 
-    if not aws_key or not aws_secret or not bucket_name or not file_path:
-        st.error("Missing S3 credentials in environment or secrets.")
+    if not aws_key:
         return None
-
-    required_columns = [
-        "Code du département de l'établissement", 
-        "fermeture", 
-        "age_estime", 
-        "Date_fermeture_finale"
-    ]
 
     try:
         fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
         s3_path = f"s3://{bucket_name}/{file_path}"
         with fs.open(s3_path, mode='rb') as f:
-            df_loaded = pd.read_parquet(f, columns=required_columns)
+            df_loaded = pd.read_parquet(f)
         
         if "Date_fermeture_finale" in df_loaded.columns:
             df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
         return df_loaded
     except Exception as e:
-        st.error(f"Erreur de connexion S3 ou lecture Parquet : {e}")
+        st.error(f"Erreur de connexion S3 : {e}")
         return None
 
 # --- LOGIQUE DE RÉCUPÉRATION ---
 if 'df' not in st.session_state or st.session_state['df'] is None:
     with st.status("🚀 Connexion au Cloud AWS S3...", expanded=True) as status:
-        st.write("Extraction optimisée du fichier Parquet...")
-        df = load_data_optimized()
+        st.write("Vérification des accès S3...")
+        df = load_data_fallback()
         if df is not None:
             st.session_state['df'] = df
-            status.update(label="Données de diagnostic synchronisées !", state="complete", expanded=False)
+            st.write("Analyse du fichier Parquet effectuée.")
+            status.update(label="Données synchronisées avec succès !", state="complete", expanded=False)
         else:
             status.update(label="Échec de la connexion", state="error")
             st.stop()
@@ -66,7 +58,7 @@ with st.sidebar:
         "Choisir un département :", 
         options=dept_options,
         index=0,
-        key="sb_panorama_departement"  # Clé explicite pour éviter les conflits
+        key="sb_panorama_departement"
     )
     
     df_selection = df if dept_sel == "Toute la France" else df[df["Code du département de l'établissement"] == dept_sel]
@@ -166,7 +158,7 @@ with st.container(border=True):
     with st.chat_message("assistant"):
         st.markdown(f"""
         **Analyse :** On observe un **pic de sinistralité** entre 2 et 5 ans, phase charnière dite de la 'vallée de la mort'. 
-        L'âge moyen ({age_moyen:.1f} ans) souligne une **fragilité structurelle précoce** et une difficulté à pérenniser les structures au-delà du premier cycle de croissance.
+        L'âge moyen ({age_moyen:.1f} ans) souligne une **fragilité structurelle précoce** et une difficulty à pérenniser les structures au-delà du premier cycle de croissance.
         """)
 
 # --- SYNTHÈSE PÉDAGOGIQUE RÉALIGNÉE ---
@@ -278,7 +270,7 @@ with st.container(border=True):
         with st.chat_message("assistant"):
             if peak_age < 7:
                 st.markdown(f"""
-                **Analyse : La Mortalité de Maturité, un risque silencieux.** . Si le *volume* de fermetures décroît continuellement avec l'âge (Graphique 1), **l'intensité du risque**, elle, ne suit pas la même trajectoire linéaire (Graphique 2).
+                **Analyse : La Mortalité de Maturité, un risque silencieux.** Si le *volume* de fermetures décroît continuellement avec l'âge (Graphique 1), **l'intensité du risque**, elle, ne suit pas la même trajectoire linéaire (Graphique 2).
 
                 * 🚨 **Le cap de consolidation (0-6 ans) :** Le risque culmine très tôt, avec un pic majeur à 3 ans, matérialisant l'épuisement du capital de départ et la phase critique de validation du modèle économique.
                 * 📈 **Le "Rebond de maturité" (après 35 ans) :** Après une phase de stabilité maximale vers 30 ans, le risque statistique de fermer **cesse de descendre et remonte passé 35-37 ans**. 
