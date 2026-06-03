@@ -257,23 +257,23 @@ with st.container(border=True):
                 """)
 
 # =====================================================================
-# Graphique 3 : Mensuel -> S'ARRÊTE EN MARS 2026 DE MANIÈRE NATURELLE
+# Graphique 3 : Dynamique mensuelle (Focus 2023+)
 # =====================================================================
+
 st.subheader("📅 Dynamique mensuelle et comparaison annuelle")
 
+st.write(f"Dernière mise à jour INSEE : {st.session_state['df']['Date_fermeture_finale'].max()}")
+
 with st.container(border=True):
-    st.markdown("""
-    Cette analyse permet de visualiser si les fermetures s'accélèrent ou ralentissent d'un mois sur l'autre par rapport aux années précédentes. 
-    """)
+    st.markdown("Comparaison des fermetures mensuelles pour identifier les tendances récentes.")
 
+    # Filtrage des données pour 2023+
     df_comp = df_selection[(df_selection["fermeture"] == 1) & (df_selection["Date_fermeture_finale"].notna())].copy()
-    
-    if not df_comp.empty:
-        df_comp['Année'] = df_comp["Date_fermeture_finale"].dt.year
-        df_comp['Mois'] = df_comp["Date_fermeture_finale"].dt.month
+    df_comp['Année'] = df_comp["Date_fermeture_finale"].dt.year
+    df_comp['Mois'] = df_comp["Date_fermeture_finale"].dt.month
+    df_clean = df_comp.query("Année >= 2023")
 
-        df_clean = df_comp.query("Année >= 2023")
-
+    if not df_clean.empty:
         df_pivot = df_clean.pivot_table(
             index="Mois", columns="Année", values="fermeture", aggfunc="count", fill_value=0
         )
@@ -289,6 +289,14 @@ with st.container(border=True):
             color_discrete_sequence=["#4C759F", "#94A3B8", "#6B2C6B", "#E67E22"]
         )
         
+        fig_comp.update_traces(
+            hovertemplate=(
+                "<b>%{fullData.name}</b><br>" +
+                "Mois : <b>%{x}</b><br>" +
+                "Fermetures : <b>%{y:,.0f}</b><extra></extra>"
+            )
+        )
+
         fig_comp.update_layout(
             xaxis=dict(tickmode='array', tickvals=list(range(1, 13)), ticktext=mois_labels),
             yaxis_title="Nombre de fermetures",
@@ -298,30 +306,46 @@ with st.container(border=True):
         
         st.plotly_chart(fig_comp, use_container_width=True, key="chart_monthly_comparison")
 
-        if 2023 in df_pivot.columns and 2024 in df_pivot.columns:
-            total_23 = df_pivot[2023].sum()
-            total_24 = df_pivot[2024].sum()
-            var_23_24 = ((total_24 - total_23) / total_23) * 100
-            
-            msg_complement = ""
-            if 2025 in df_pivot.columns:
-                total_25 = df_pivot[2025].sum()
-                msg_complement += f" L'année **2025** affiche un total consolidé de **{total_25:,}** fermetures.".replace(",", " ")
-            
-            if 2026 in df_pivot.columns:
-                total_26_t1 = df_pivot[2026].sum()
-                msg_complement += f" Pour **2026**, le premier trimestre (Janvier-Mars) enregistre déjà **{total_26_t1:,}** cessations.".replace(",", " ")
+        # 1. DÉFINITION DE LA DATE (Indispensable pour la suite)
+        last_date = df_clean["Date_fermeture_finale"].max()
+        
+        # --- Analyse du flux (Version dynamique et en français) ---
+        totals_par_an = df_pivot.sum()
 
-            st.markdown(f"""
-            > **Analyse du flux :** Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024.{msg_complement}
-            """)
+        # Dictionnaire pour forcer le français
+        mois_fr = {
+            'January': 'janvier', 'February': 'février', 'March': 'mars', 'April': 'avril',
+            'May': 'mai', 'June': 'juin', 'July': 'juillet', 'August': 'août',
+            'September': 'septembre', 'October': 'octobre', 'November': 'novembre', 'December': 'décembre'
+        }
 
+        # 1. Calcul de la variation 2023-2024
+        msg_var = ""
+        if 2023 in totals_par_an and 2024 in totals_par_an:
+            var_23_24 = ((totals_par_an[2024] - totals_par_an[2023]) / totals_par_an[2023]) * 100
+            msg_var = f"Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024."
+
+        # 2. Construction du complément narratif
+        msg_complement = ""
+        if 2025 in totals_par_an:
+            msg_complement += f" L'année **2025** affiche un total consolidé de **{int(totals_par_an[2025]):,}** fermetures.".replace(",", " ")
+
+        if 2026 in totals_par_an:
+            jour = last_date.day
+            mois_anglais = last_date.strftime('%B')
+            # Traduction via le dictionnaire
+            nom_mois = mois_fr.get(mois_anglais, mois_anglais) 
+            total_26 = int(totals_par_an[2026])
+            msg_complement += f" Pour **2026**, le cumul au **{jour} {nom_mois}** enregistre déjà **{total_26:,}** cessations.".replace(",", " ")
+
+        # 3. Affichage final
+        st.markdown(f"> **Analyse du flux :** {msg_var}{msg_complement}")
+
+        # 4. Note technique dans l'expander
         with st.expander("📝 Note sur la saisonnalité et les données"):
-            st.write("""
-            * L'année **2025** est présentée dans son intégralité.
-            * Les données pour l'année en cours (**2026**) s'arrêtent au **31 mars** conformément aux dernières données injectées dans le pipeline.
-            * Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.
-            """)
+            st.write(f"* L'année **2025** est présentée dans son intégralité.")
+            st.write(f"* Les données pour l'année en cours (**2026**) sont consolidées jusqu'au **{last_date.strftime('%d %B %Y')}**.")
+            st.write("* Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.")
 
 st.divider()
 st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
