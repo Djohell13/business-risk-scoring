@@ -62,7 +62,7 @@ def check_space(space_id, token):
 # --- 3. INITIALISATION CENTRALISÉE ---
 if 'initialized' not in st.session_state:
     # On utilise un spinner global transparent qui ne casse pas le layout
-    with st.spinner("🔮 Initialisation de l'intelligence économique..."):
+    with st.spinner("🔮 Chargement des dernières données..."):
         hf_token = os.environ.get("HF_TOKEN") or st.secrets.get("HF_TOKEN")
         
         # 1. Status APIs
