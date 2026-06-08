@@ -16,11 +16,8 @@ else:
 
 # --- 2. FILTRES SIDEBAR ---
 with st.sidebar:
-    st.image("https://img.icons8.com/fluency/96/shield.png", width=60)
-    st.title("Observatoire")
-    st.markdown("---")
     
-    st.header("📍 Périmètre Géo")
+    st.header("📍 Secteur Géographique")
     dept_options = ["Toute la France"] + sorted(df["Code du département de l'établissement"].dropna().unique().tolist())
     dept_sel = st.selectbox(
         "Choisir un département :", 
@@ -35,11 +32,7 @@ with st.sidebar:
     st.caption(f"🌍 **Base analysée :** {len(df_selection):,} établissements")
 
 # --- 3. ENTÊTE ---
-st.title("📊 1. Historiques & Dynamiques")
-st.markdown("""
-Cette section analyse la trajectoire des fermetures d'entreprises depuis 1975 
-pour identifier les cycles de rupture et définir notre périmètre d'intervention.
-""")
+st.title("📊 1. Historique depuis 1975")
 
 with st.container(border=True):
     col_a, col_b = st.columns([1, 1], gap="large")
@@ -48,7 +41,7 @@ with st.container(border=True):
         st.markdown("#### 🛠️ Cadre Technique")
         st.info("""
         * 🏛️ **Structures :** Focus sur les **SAS & SARL**.
-        * 📂 **Source :** Données Insee / Bilans publics.
+        * 📂 **Source :** Données Insee / Bilans INPI.
         * 🌍 **Géo :** France Métropolitaine & DOM.
         """)
 
@@ -144,14 +137,10 @@ st.info("""
 # =====================================================================
 # Graphique 2 : Probabilité (INDICE DE VULNÉRABILITÉ JUSQU'À 49 ANS)
 # =====================================================================
-st.subheader("📈 Dynamique de fermeture : l'indice de vulnérabilité par âge")
+st.subheader("📈 Evolution du risque de fermeture selon l'âge")
 
 with st.container(border=True):
-    st.markdown("""
-    Ce graphique mesure la **fragilité relative** des entreprises. 
-    Il répond à la question : *Si l'entreprise a atteint l'âge X, quel est son risque statistique d'enregistrer une fermeture au cours de l'exercice ?*
-    """)
-    
+        
     age_ans_temp = df_selection["age_estime"].round(0).astype(int)
 
     annee_min = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.min()
@@ -260,12 +249,11 @@ with st.container(border=True):
 # Graphique 3 : Dynamique mensuelle (Focus 2023+)
 # =====================================================================
 
-st.subheader("📅 Dynamique mensuelle et comparaison annuelle")
+st.subheader("📅 Cumul mensuel depuis 2023")
 
 st.write(f"Dernière mise à jour INSEE : {st.session_state['df']['Date_fermeture_finale'].max()}")
 
 with st.container(border=True):
-    st.markdown("Comparaison des fermetures mensuelles pour identifier les tendances récentes.")
 
     # Filtrage des données pour 2023+
     df_comp = df_selection[(df_selection["fermeture"] == 1) & (df_selection["Date_fermeture_finale"].notna())].copy()
@@ -306,46 +294,41 @@ with st.container(border=True):
         
         st.plotly_chart(fig_comp, use_container_width=True, key="chart_monthly_comparison")
 
-        # 1. DÉFINITION DE LA DATE (Indispensable pour la suite)
-        last_date = df_clean["Date_fermeture_finale"].max()
-        
-        # --- Analyse du flux (Version dynamique et en français) ---
-        totals_par_an = df_pivot.sum()
+# --- 1. DÉFINITION DES UTILITAIRES DE DATE ---
+def format_date_fr(date_obj):
+    mois_fr = [
+        "", "janvier", "février", "mars", "avril", "mai", "juin", 
+        "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+    ]
+    return f"{date_obj.day} {mois_fr[date_obj.month]} {date_obj.year}"
 
-        # Dictionnaire pour forcer le français
-        mois_fr = {
-            'January': 'janvier', 'February': 'février', 'March': 'mars', 'April': 'avril',
-            'May': 'mai', 'June': 'juin', 'July': 'juillet', 'August': 'août',
-            'September': 'septembre', 'October': 'octobre', 'November': 'novembre', 'December': 'décembre'
-        }
+# --- 2. ANALYSE DU FLUX ---
+last_date = df_clean["Date_fermeture_finale"].max()
+totals_par_an = df_pivot.sum()
 
-        # 1. Calcul de la variation 2023-2024
-        msg_var = ""
-        if 2023 in totals_par_an and 2024 in totals_par_an:
-            var_23_24 = ((totals_par_an[2024] - totals_par_an[2023]) / totals_par_an[2023]) * 100
-            msg_var = f"Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024."
+# Calcul des messages narratifs
+parts = []
+if 2023 in totals_par_an and 2024 in totals_par_an:
+    var_23_24 = ((totals_par_an[2024] - totals_par_an[2023]) / totals_par_an[2023]) * 100
+    parts.append(f"Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024.")
 
-        # 2. Construction du complément narratif
-        msg_complement = ""
-        if 2025 in totals_par_an:
-            msg_complement += f" L'année **2025** affiche un total consolidé de **{int(totals_par_an[2025]):,}** fermetures.".replace(",", " ")
+if 2025 in totals_par_an:
+    parts.append(f"L'année **2025** affiche un total consolidé de **{int(totals_par_an[2025]):,}** fermetures.".replace(",", " "))
 
-        if 2026 in totals_par_an:
-            jour = last_date.day
-            mois_anglais = last_date.strftime('%B')
-            # Traduction via le dictionnaire
-            nom_mois = mois_fr.get(mois_anglais, mois_anglais) 
-            total_26 = int(totals_par_an[2026])
-            msg_complement += f" Pour **2026**, le cumul au **{jour} {nom_mois}** enregistre déjà **{total_26:,}** cessations.".replace(",", " ")
+if 2026 in totals_par_an:
+    date_str = format_date_fr(last_date)
+    parts.append(f"Pour **2026**, le cumul au **{date_str}** enregistre déjà **{int(totals_par_an[2026]):,}** cessations.".replace(",", " "))
 
-        # 3. Affichage final
-        st.markdown(f"> **Analyse du flux :** {msg_var}{msg_complement}")
+# Affichage final
+st.markdown(f"> **Analyse du flux :** {' '.join(parts)}")
 
-        # 4. Note technique dans l'expander
-        with st.expander("📝 Note sur la saisonnalité et les données"):
-            st.write(f"* L'année **2025** est présentée dans son intégralité.")
-            st.write(f"* Les données pour l'année en cours (**2026**) sont consolidées jusqu'au **{last_date.strftime('%d %B %Y')}**.")
-            st.write("* Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.")
+# --- 3. NOTE TECHNIQUE ---
+with st.expander("📝 Note sur la saisonnalité et les données"):
+    st.markdown(f"""
+    * L'année **2025** est présentée dans son intégralité.
+    * Les données pour l'année en cours (**2026**) sont consolidées jusqu'au **{format_date_fr(last_date)}**.
+    * Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.
+    """)
 
 st.divider()
 st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
