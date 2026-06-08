@@ -21,7 +21,7 @@ with st.sidebar:
     dept_options = ["Toute la France"] + depts
     dept_sel = st.selectbox("Département :", options=dept_options, index=0, key="sb_struct_dept")
     
-    st.header("📅 Période")
+    st.header("📅 Période Choisie")
     options_periode = {
         "3 dernières années": 3,
         "2 dernières années": 2,

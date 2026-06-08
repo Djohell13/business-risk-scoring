@@ -10,8 +10,7 @@ st.set_page_config(page_title="Egide - Diagnostic Firmographique", layout="wide"
 if 'df' in st.session_state and st.session_state['df'] is not None:
     df = st.session_state['df']
 else:
-    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
-    st.info("💡 *Pourquoi ? Le dataset global est volumineux et s'initialise uniquement sur la page principale pour optimiser les performances.*")
+    st.warning("⚠️ Session rafraîchie. Veuillez repasser par la page d'accueil.")
     st.stop()
 
 # --- 2. FILTRES SIDEBAR ---

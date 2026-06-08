@@ -27,9 +27,7 @@ if 'df' in st.session_state and st.session_state['df'] is not None:
         if col in df.columns:
             df[col] = df[col].astype("category")
 else:
-    # Sécurité Hugging Face
-    st.warning("⚠️ Session rafraîchie ou expirée. Veuillez repasser brièvement par la page d'accueil pour réinitialiser l'intelligence économique.")
-    st.info("💡 *Pourquoi ? Le dataset global s'initialise uniquement sur la page principale pour garantir la fluidité des filtres.*")
+    st.warning("⚠️ Session rafraîchie. Veuillez repasser par la page d'accueil.")
     st.stop()
 
 # --- 2. FILTRES SIDEBAR ---
