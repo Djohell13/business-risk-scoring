@@ -3,6 +3,14 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
+# 1. DÉFINITION DES UTILITAIRES (Fonctions)
+def format_date_fr(date_obj):
+    mois_fr = [
+        "", "janvier", "février", "mars", "avril", "mai", "juin", 
+        "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+    ]
+    return f"{date_obj.day} {mois_fr[date_obj.month]} {date_obj.year}"
+
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Egide - Diagnostic Firmographique", layout="wide")
 
@@ -84,6 +92,25 @@ with st.container(border=True):
         
         st.plotly_chart(fig_comp, use_container_width=True, key="chart_monthly_comparison")
 
+# --- 2. ANALYSE DU FLUX ---
+last_date = df_clean["Date_fermeture_finale"].max()
+totals_par_an = df_pivot.sum()
+
+# Calcul des messages narratifs
+parts = []
+if 2023 in totals_par_an and 2024 in totals_par_an:
+    var_23_24 = ((totals_par_an[2024] - totals_par_an[2023]) / totals_par_an[2023]) * 100
+    parts.append(f"Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024.")
+
+if 2025 in totals_par_an:
+    parts.append(f"L'année **2025** affiche un total consolidé de **{int(totals_par_an[2025]):,}** fermetures.".replace(",", " "))
+
+if 2026 in totals_par_an:
+    date_str = format_date_fr(last_date)
+    parts.append(f"Pour **2026**, le cumul au **{date_str}** enregistre déjà **{int(totals_par_an[2026]):,}** cessations.".replace(",", " "))
+
+# Affichage final
+st.markdown(f"> **Analyse du flux :** {' '.join(parts)}")
 
 # ---  CALCULS DES TAUX (Historique vs Périodes) ---
 annee_min = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.min()
@@ -134,7 +161,7 @@ age_2025 = get_age_moyen(df_selection, 1)
 
 
 # --- AFFICHAGE DES KPI ---
-st.subheader("📊 Indicateurs de Performance & Maturité")
+st.subheader("📊 Evolution du taux de fermeture et de l'âge.")
 
 with st.container(border=True):
     # Ligne 1 : Les Taux (Utilisation de symboles techniques)
@@ -164,26 +191,6 @@ def format_date_fr(date_obj):
         "juillet", "août", "septembre", "octobre", "novembre", "décembre"
     ]
     return f"{date_obj.day} {mois_fr[date_obj.month]} {date_obj.year}"
-
-# --- 2. ANALYSE DU FLUX ---
-last_date = df_clean["Date_fermeture_finale"].max()
-totals_par_an = df_pivot.sum()
-
-# Calcul des messages narratifs
-parts = []
-if 2023 in totals_par_an and 2024 in totals_par_an:
-    var_23_24 = ((totals_par_an[2024] - totals_par_an[2023]) / totals_par_an[2023]) * 100
-    parts.append(f"Le volume de fermetures a évolué de **{var_23_24:+.1f}%** entre 2023 et 2024.")
-
-if 2025 in totals_par_an:
-    parts.append(f"L'année **2025** affiche un total consolidé de **{int(totals_par_an[2025]):,}** fermetures.".replace(",", " "))
-
-if 2026 in totals_par_an:
-    date_str = format_date_fr(last_date)
-    parts.append(f"Pour **2026**, le cumul au **{date_str}** enregistre déjà **{int(totals_par_an[2026]):,}** cessations.".replace(",", " "))
-
-# Affichage final
-st.markdown(f"> **Analyse du flux :** {' '.join(parts)}")
 
 # --- 3. NOTE TECHNIQUE ---
 with st.expander("📝 Note sur la saisonnalité et les données"):
