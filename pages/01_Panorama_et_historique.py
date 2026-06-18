@@ -253,113 +253,113 @@ st.info("""
 
 # Graphique 3 : Probabilité (INDICE DE VULNÉRABILITÉ JUSQU'À 49 ANS)
 
-st.subheader("📈 Evolution du risque de fermeture selon l'âge")
+# st.subheader("📈 Evolution du risque de fermeture selon l'âge")
 
-with st.container(border=True):
+# with st.container(border=True):
         
-    age_ans_temp = df_selection["age_estime"].round(0).astype(int)
+#     age_ans_temp = df_selection["age_estime"].round(0).astype(int)
 
-    annee_min = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.min()
-    annee_max = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.max()
-    nb_annees = (annee_max - annee_min + 1) if pd.notna(annee_min) else 1
+#     annee_min = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.min()
+#     annee_max = df_selection[df_selection["fermeture"] == 1]["Date_fermeture_finale"].dt.year.max()
+#     nb_annees = (annee_max - annee_min + 1) if pd.notna(annee_min) else 1
 
-    fermetures_par_age = df_selection[df_selection["fermeture"] == 1].groupby(age_ans_temp).size()
-    flux_annuel_fermetures = fermetures_par_age / nb_annees
+#     fermetures_par_age = df_selection[df_selection["fermeture"] == 1].groupby(age_ans_temp).size()
+#     flux_annuel_fermetures = fermetures_par_age / nb_annees
 
-    stock_actif_par_age = df_selection[df_selection["fermeture"] == 0].groupby(age_ans_temp).size()
+#     stock_actif_par_age = df_selection[df_selection["fermeture"] == 0].groupby(age_ans_temp).size()
 
-    df_age_events = (
-        pd.DataFrame(
-            {"flux_fermetures": flux_annuel_fermetures, "stock_actif": stock_actif_par_age}
-        )
-        .fillna(0)
-        .rename_axis('age_ans')
-        .reset_index()
-    )
+#     df_age_events = (
+#         pd.DataFrame(
+#             {"flux_fermetures": flux_annuel_fermetures, "stock_actif": stock_actif_par_age}
+#         )
+#         .fillna(0)
+#         .rename_axis('age_ans')
+#         .reset_index()
+#     )
 
-    df_age_events["proba_fermeture"] = (
-        df_age_events["flux_fermetures"]
-        / (df_age_events["stock_actif"] + df_age_events["flux_fermetures"]).replace(0, 1)
-    ) * 100
+#     df_age_events["proba_fermeture"] = (
+#         df_age_events["flux_fermetures"]
+#         / (df_age_events["stock_actif"] + df_age_events["flux_fermetures"]).replace(0, 1)
+#     ) * 100
 
-    df_graph = df_age_events[df_age_events["age_ans"] <= 49]
+#     df_graph = df_age_events[df_age_events["age_ans"] <= 49]
     
-    if not df_graph.empty:
-        max_sain = df_graph["proba_fermeture"].max()
-        limite_haute_y = max_sain * 1.15
+#     if not df_graph.empty:
+#         max_sain = df_graph["proba_fermeture"].max()
+#         limite_haute_y = max_sain * 1.15
 
-        fig_courbe = go.Figure()
+#         fig_courbe = go.Figure()
         
-        fig_courbe.add_trace(
-            go.Scatter(
-                x=df_graph["age_ans"],
-                y=df_graph["proba_fermeture"],
-                mode="lines+markers", 
-                line=dict(color="#E67E22", width=3), 
-                marker=dict(
-                    size=6,
-                    color="#B8651B",
-                    symbol="circle",
-                    line=dict(color="white", width=1),
-                ),
-                fill='tozeroy', 
-                fillcolor='rgba(230, 126, 34, 0.1)',
-                name="Risque annuel",
-                hovertemplate="<b>Âge de l'entreprise :</b> %{x} ans<br><b>Risque :</b> %{y:.2f}%<extra></extra>"
-            )
-        )
+#         fig_courbe.add_trace(
+#             go.Scatter(
+#                 x=df_graph["age_ans"],
+#                 y=df_graph["proba_fermeture"],
+#                 mode="lines+markers", 
+#                 line=dict(color="#E67E22", width=3), 
+#                 marker=dict(
+#                     size=6,
+#                     color="#B8651B",
+#                     symbol="circle",
+#                     line=dict(color="white", width=1),
+#                 ),
+#                 fill='tozeroy', 
+#                 fillcolor='rgba(230, 126, 34, 0.1)',
+#                 name="Risque annuel",
+#                 hovertemplate="<b>Âge de l'entreprise :</b> %{x} ans<br><b>Risque :</b> %{y:.2f}%<extra></extra>"
+#             )
+#         )
         
-        fig_courbe.update_layout(
-            paper_bgcolor='rgba(0,0,0,0)', 
-            plot_bgcolor='rgba(0,0,0,0)',  
-            height=500,
-            hovermode="x unified",
-            margin=dict(l=20, r=20, t=10, b=20),
-            xaxis=dict(
-                title=dict(text="Âge de l'entreprise (années)", font=dict(color="#A3AED0")),
-                tickfont=dict(color="#A3AED0"),
-                tickmode="linear",
-                tick0=0,
-                dtick=5,
-                range=[-1, 50],
-                showgrid=True,
-                gridcolor="rgba(255, 255, 255, 0.15)", 
-            ),
-            yaxis=dict(
-                title=dict(text="Risque de fermeture (%)", font=dict(color="#A3AED0")),
-                tickfont=dict(color="#A3AED0"),
-                range=[0, limite_haute_y],
-                showgrid=True,
-                gridcolor="rgba(255, 255, 255, 0.15)", 
-            ),
-        )
+#         fig_courbe.update_layout(
+#             paper_bgcolor='rgba(0,0,0,0)', 
+#             plot_bgcolor='rgba(0,0,0,0)',  
+#             height=500,
+#             hovermode="x unified",
+#             margin=dict(l=20, r=20, t=10, b=20),
+#             xaxis=dict(
+#                 title=dict(text="Âge de l'entreprise (années)", font=dict(color="#A3AED0")),
+#                 tickfont=dict(color="#A3AED0"),
+#                 tickmode="linear",
+#                 tick0=0,
+#                 dtick=5,
+#                 range=[-1, 50],
+#                 showgrid=True,
+#                 gridcolor="rgba(255, 255, 255, 0.15)", 
+#             ),
+#             yaxis=dict(
+#                 title=dict(text="Risque de fermeture (%)", font=dict(color="#A3AED0")),
+#                 tickfont=dict(color="#A3AED0"),
+#                 range=[0, limite_haute_y],
+#                 showgrid=True,
+#                 gridcolor="rgba(255, 255, 255, 0.15)", 
+#             ),
+#         )
         
-        st.plotly_chart(fig_courbe, use_container_width=True, key="chart_vulnerability_curve")
+#         st.plotly_chart(fig_courbe, use_container_width=True, key="chart_vulnerability_curve")
 
-        peak_risk = df_graph.loc[df_graph['proba_fermeture'].idxmax()]
-        peak_age = peak_risk['age_ans']
-        peak_val = peak_risk['proba_fermeture']
+#         peak_risk = df_graph.loc[df_graph['proba_fermeture'].idxmax()]
+#         peak_age = peak_risk['age_ans']
+#         peak_val = peak_risk['proba_fermeture']
 
-        with st.chat_message("assistant"):
-            if peak_age < 7:
-                st.markdown(f"""
-                **Analyse : La Mortalité de Maturité, un risque silencieux.** Si le *volume* de fermetures décroît continuellement avec l'âge (Graphique 1), **l'intensité du risque**, elle, ne suit pas la même trajectoire linéaire (Graphique 2).
+#         with st.chat_message("assistant"):
+#             if peak_age < 7:
+#                 st.markdown(f"""
+#                 **Analyse : La Mortalité de Maturité, un risque silencieux.** Si le *volume* de fermetures décroît continuellement avec l'âge (Graphique 1), **l'intensité du risque**, elle, ne suit pas la même trajectoire linéaire (Graphique 2).
 
-                * 🚨 **Le cap de consolidation (0-6 ans) :** Le risque culmine très tôt, avec un pic majeur à 3 ans, matérialisant l'épuisement du capital de départ et la phase critique de validation du modèle économique.
-                * 📈 **Le "Rebond de maturité" (après 35 ans) :** Après une phase de stabilité maximale vers 30 ans, le risque statistique de fermer **cesse de descendre et remonte passé 35-37 ans**. 
+#                 * 🚨 **Le cap de consolidation (0-6 ans) :** Le risque culmine très tôt, avec un pic majeur à 3 ans, matérialisant l'épuisement du capital de départ et la phase critique de validation du modèle économique.
+#                 * 📈 **Le "Rebond de maturité" (après 35 ans) :** Après une phase de stabilité maximale vers 30 ans, le risque statistique de fermer **cesse de descendre et remonte passé 35-37 ans**. 
 
-                Ce phénomène relate de manière flagrante la **mortalité de maturité** : il ne concerne plus des problèmes de gestion courante, mais des enjeux critiques de fin de cycle, comme l'obsolescence d'un modèle non pivoté ou, plus fréquemment, les difficultés liées à la **cession/transmission d'entreprise**.
-                """)
-            elif peak_age > 25:
-                st.markdown(f"""
-                **Analyse : Risque de Fin de Cycle Détecté.** La perspective étendue à 50 ans met en lumière un pic à **{peak_age} ans** ({peak_val:.2f}%). 
-                Ce rebond caractérise de manière flagrante les enjeux de **transmission d'entreprise**, de départ à la retraite des fondateurs historiques, ou d'obsolescence d'un modèle non pivoté.
-                """)
-            else:
-                st.markdown(f"""
-                **Analyse : Risque de Maturité.** Le pic se situe à **{peak_age} ans** ({peak_val:.2f}%). 
-                L'exposition au risque est ici liée à des enjeux de second cycle de croissance ou à un besoin de pivot stratégique du modèle économique.
-                """)
+#                 Ce phénomène relate de manière flagrante la **mortalité de maturité** : il ne concerne plus des problèmes de gestion courante, mais des enjeux critiques de fin de cycle, comme l'obsolescence d'un modèle non pivoté ou, plus fréquemment, les difficultés liées à la **cession/transmission d'entreprise**.
+#                 """)
+#             elif peak_age > 25:
+#                 st.markdown(f"""
+#                 **Analyse : Risque de Fin de Cycle Détecté.** La perspective étendue à 50 ans met en lumière un pic à **{peak_age} ans** ({peak_val:.2f}%). 
+#                 Ce rebond caractérise de manière flagrante les enjeux de **transmission d'entreprise**, de départ à la retraite des fondateurs historiques, ou d'obsolescence d'un modèle non pivoté.
+#                 """)
+#             else:
+#                 st.markdown(f"""
+#                 **Analyse : Risque de Maturité.** Le pic se situe à **{peak_age} ans** ({peak_val:.2f}%). 
+#                 L'exposition au risque est ici liée à des enjeux de second cycle de croissance ou à un besoin de pivot stratégique du modèle économique.
+#                 """)
 
 with st.container(border=True):
     col_a, col_b = st.columns([1, 1], gap="large")
