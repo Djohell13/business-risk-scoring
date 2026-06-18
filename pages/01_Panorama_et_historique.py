@@ -240,16 +240,16 @@ with st.container(border=True):
         """)
 
 # --- SYNTHÈSE PÉDAGOGIQUE ---
-st.info("""
-    💡 **Corrélation Volume vs Intensité**
+# st.info("""
+#     💡 **Corrélation Volume vs Intensité**
     
-    Les deux analyses convergent vers le même constat : **le facteur de risque est intrinsèquement lié à la jeunesse de l'entreprise.**
+#     Les deux analyses convergent vers le même constat : **le facteur de risque est intrinsèquement lié à la jeunesse de l'entreprise.**
     
-    1. **En Volume (Graphique ci-dessus) :** Les disparitions d'entreprises touchent massivement les structures de moins de 10 ans. 
-    2. **En Intensité (Graphique ci-dessous) :** La probabilité statistique individuelle de fermer au cours de l'année est elle aussi maximale au départ, puis elle décroît continuellement avec l'âge. 
+#     1. **En Volume (Graphique ci-dessus) :** Les disparitions d'entreprises touchent massivement les structures de moins de 10 ans. 
+#     2. **En Intensité (Graphique ci-dessous) :** La probabilité statistique individuelle de fermer au cours de l'année est elle aussi maximale au départ, puis elle décroît continuellement avec l'âge. 
     
-    **Conclusion :** Plus une structure accumule de l'ancienneté, plus son modèle se solidifie, réduisant à la fois le volume global des défaillances et le risque individuel de fermeture.
-    """)
+#     **Conclusion :** Plus une structure accumule de l'ancienneté, plus son modèle se solidifie, réduisant à la fois le volume global des défaillances et le risque individuel de fermeture.
+#     """)
 
 # Graphique 3 : Probabilité (INDICE DE VULNÉRABILITÉ JUSQU'À 49 ANS)
 
