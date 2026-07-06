@@ -136,7 +136,7 @@ with st.container(border=True):
         st.write("") 
         
         p1, p2, p3 = st.columns(3)
-        p1.info("**🏦 Banques**\n\nPasser d'une analysis de risque à une approche de conseil en financement proactif.")
+        p1.info("**🏦 Banques**\n\nPasser d'une analyse de risque à une approche de conseil en financement proactif.")
         p2.success("**📊 Experts-comptables**\n\nÉtablir une feuille de route stratégique basée sur les besoins réels de l'entreprise.")
         p3.warning("**🏛️ Institutions**\n\nPiloter la vitalité du tissu local en ciblant les leviers de soutien.")
 
