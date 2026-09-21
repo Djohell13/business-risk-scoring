@@ -104,7 +104,7 @@ if 2025 in totals_par_an:
 
 if 2026 in totals_par_an:
     date_str = format_date_fr(last_date)
-    parts.append(f"Pour **2026**, le cumul au **{date_str}** enregistre déjà **{int(totals_par_an[2026]):,}** cessations.".replace(",", " "))
+    parts.append(f"Pour **2026**, le cumul au **{date_str}** enregistre **{int(totals_par_an[2026]):,}** cessations.".replace(",", " "))
 
 # Affichage final
 st.markdown(f"> **Analyse du flux :** {' '.join(parts)}")
