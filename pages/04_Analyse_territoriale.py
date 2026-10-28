@@ -132,7 +132,7 @@ with st.container(border=True):
             df_map, lat="latitude", lon="longitude", color="age_estime", size="effectif_val",
             color_continuous_scale="Viridis", size_max=12, hover_name="Dénomination",
             custom_data=["age_hover", "ape_hover", "effectif_val"],
-            mapbox_style="carto-positron", zoom=8, height=600
+            mapbox_style="open-street-map", zoom=8, height=600
         )
         fig_mapbox.update_traces(
             hovertemplate="<b>%{hovertext}</b><br>Effectif : %{customdata[2]}<br>Âge : %{customdata[0]} ans<br>APE : %{customdata[1]}<extra></extra>"
