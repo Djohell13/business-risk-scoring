@@ -109,7 +109,7 @@ with st.container(border=True):
         if st.session_state.get('user_photo'):
             st.image(st.session_state['user_photo'], use_container_width=True)
         st.markdown("### Joël TERMONDJIAN")
-        st.caption("🚀 Expert Banque & Data Scientist")
+        st.caption("🚀 Expert Banque & Data Analyst")
         
     with c2:
         st.markdown("<h1 class='main-title'>🛡️ Projet Égide</h1>", unsafe_allow_html=True)
