@@ -2,64 +2,63 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import s3fs
-import os
 
 # --- 1. CONFIGURATION ---
 st.set_page_config(page_title="Firmographie - Secteurs", layout="wide")
 
-@st.cache_data(show_spinner=False)
-def load_data_fallback():
-    aws_key = os.environ.get("AWS_ACCESS_KEY_ID") or st.secrets.get("AWS_ACCESS_KEY_ID")
-    aws_secret = os.environ.get("AWS_SECRET_ACCESS_KEY") or st.secrets.get("AWS_SECRET_ACCESS_KEY")
-    bucket_name = os.environ.get("AWS_BUCKET_NAME") or st.secrets.get("AWS_BUCKET_NAME")
-    file_path = os.environ.get("AWS_FILE_PATH") or st.secrets.get("AWS_FILE_PATH")
-    
-    if not aws_key: return None
-    try:
-        fs = s3fs.S3FileSystem(key=aws_key, secret=aws_secret, anon=False)
-        s3_path = f"s3://{bucket_name}/{file_path}"
-        with fs.open(s3_path, mode='rb') as f:
-            df_loaded = pd.read_parquet(f)
-        
-        # Conversion Date impérative pour les colonnes catégorielles
-        if "Date_fermeture_finale" in df_loaded.columns:
-            df_loaded["Date_fermeture_finale"] = pd.to_datetime(df_loaded["Date_fermeture_finale"], errors='coerce')
-        return df_loaded
-    except Exception as e:
-        st.error(f"Erreur S3 : {e}")
-        return None
+# --- LOGIQUE DE RÉCUPÉRATION CENTRALISÉE ---
+if 'df' in st.session_state and st.session_state['df'] is not None:
 
-# --- LOGIQUE DE RÉCUPÉRATION ---
-if 'df' not in st.session_state or st.session_state['df'] is None:
-    with st.status("📡 Synchronisation des données sectorielles...", expanded=False) as status:
-        df = load_data_fallback()
-        st.session_state['df'] = df
-        status.update(label="Base sectorielle chargée !", state="complete")
+    df_raw = st.session_state['df']
+
+    required_columns = [
+        "Code du département de l'établissement",
+        "fermeture",
+        "age_estime",
+        "Date_fermeture_finale",
+        "code_ape",
+        "libelle_section_ape"
+    ]
+
+    df = df_raw[required_columns].copy()
+    for col in ["Code du département de l'établissement", "code_ape", "libelle_section_ape"]:
+        if col in df.columns:
+            df[col] = df[col].astype("category")
 else:
-    df = st.session_state['df']
-
-if df is None:
-    st.error("❌ Données indisponibles.")
+    st.warning("⚠️ Session rafraîchie. Veuillez repasser par la page d'accueil.")
     st.stop()
 
 # --- 2. FILTRES SIDEBAR ---
 with st.sidebar:
-    st.image("https://img.icons8.com/fluency/96/factory.png", width=60)
-    st.title("Filtres")
-    st.header("📍 Géographie")
     
-    # Gestion du tri sur catégories
-    depts = sorted(df["Code du département de l'établissement"].unique().astype(str).tolist())
+    # 1. GÉOGRAPHIE
+    st.header("📍 Secteur Géographique")
+    depts = sorted(df["Code du département de l'établissement"].dropna().unique().astype(str).tolist())
     dept_options = ["Toute la France"] + depts
-    dept_sel = st.selectbox("Département :", options=dept_options, index=0)
+    dept_sel = st.selectbox("Département :", options=dept_options, index=0, key="sb_secteurs_dept")
     
-    # Filtrage (on convertit en str pour la comparaison si besoin)
-    if dept_sel == "Toute la France":
-        df_selection = df
-    else:
-        df_selection = df[df["Code du département de l'établissement"].astype(str) == dept_sel]
+    # 2. PÉRIODE
+    st.header("📅 Période Choisie")
+    options_periode = {
+        "3 dernières années": 3,
+        "2 dernières années": 2,
+        "Année de référence (2025)": 1,
+        "Tout l'historique": 0
+    }
+    periode_sel = st.radio("Horizon temporel :", list(options_periode.keys()), key="sb_periode")
     
+    # --- FILTRAGE ENCHAÎNÉ PROPRE ---
+    df_temp = df.copy()
+    
+    if dept_sel != "Toute la France":
+        df_temp = df_temp[df_temp["Code du département de l'établissement"].astype(str) == dept_sel]
+    
+    if options_periode[periode_sel] > 0:
+        annee_limite = 2025 - options_periode[periode_sel] + 1
+        df_temp = df_temp[df_temp["Date_fermeture_finale"].dt.year >= annee_limite]
+        
+    df_selection = df_temp
+        
     st.divider()
     st.metric("Périmètre", f"{len(df_selection):,}".replace(',', ' '), delta="Unités")
 
@@ -69,13 +68,12 @@ df_fermes_only = df_selection[df_selection["fermeture"] == 1].copy()
 top_secteurs_list = df_fermes_only['libelle_section_ape'].value_counts().head(10).index.astype(str).tolist()
 
 # --- 4. TITRE ET TOP SECTEURS ---
-st.title("📊 2. Dynamique des Secteurs d'Activité")
-st.markdown("Identification des zones de fragilité par code APE et section d'activité.")
+st.title("📊 2. Les Secteurs d'Activité")
 
-st.subheader("🏭 Top 10 des secteurs les plus exposés")
+st.subheader("🏭 Les 10 secteurs les plus exposés selon votre sélection")
 
 with st.container(border=True):
-    st.markdown("*Volume total de fermetures enregistrées sur la période.*")
+
     if not df_fermes_only.empty:
 
         top_ape = (
@@ -104,7 +102,7 @@ with st.container(border=True):
     else:
         st.info("Aucune fermeture enregistrée sur ce périmètre.")
 
-# --- 5. COMPARATIF DU RISQUE (Version Risque Réel Sectoriel) ---
+# --- 5. COMPARATIF DU RISQUE ---
 st.subheader("⚖️ Comparatif du risque de fermeture")
 
 with st.container(border=True):
@@ -114,18 +112,15 @@ with st.container(border=True):
         secteurs_choisis = st.multiselect("🔍 Comparer les secteurs :", options=top_secteurs_list, default=[top_secteurs_list[0]])
 
         if secteurs_choisis:
-            # 1. On prépare une fonction de calcul par secteur
             def calculate_sector_hazard(df_full, sectors):
                 all_results = []
                 for sector in sectors:
-                    df_s = df_full[df_full['libelle_section_ape'] == sector]
+                    df_s = df_full[df_full['libelle_section_ape'].astype(str) == sector]
                     for age in range(36):
-                        # Morts à cet âge dans ce secteur
                         morts = len(df_s[(df_s["age_estime"] == age) & (df_s["fermeture"] == 1)])
-                        # Population exposée (vivants ou morts de cet âge ou plus)
                         exposes = len(df_s[df_s["age_estime"] >= age])
                         
-                        if exposes > 30: # Seuil un peu plus bas pour le détail sectoriel
+                        if exposes > 30:
                             all_results.append({
                                 "Secteur": sector,
                                 "age_estime": age,
@@ -133,17 +128,15 @@ with st.container(border=True):
                             })
                 return pd.DataFrame(all_results)
 
-            # 2. Calcul des données
             df_stats = calculate_sector_hazard(df_selection, secteurs_choisis)
 
-            # 3. Affichage du graphique
             if not df_stats.empty:
                 fig_comp_risk = px.line(
                     df_stats, x="age_estime", y="proba", color="Secteur",
                     template="plotly_white", height=500,
                     labels={"age_estime": "Âge de l'entreprise", "proba": "Risque annuel (%)"}
                 )
-                fig_comp_risk.update_traces(mode="lines", line=dict(width=3), hovertemplate="<b>%{fullData.name}</b><br>Âge : %{x} ans<br>Risque : %{y:.2f}%<extra></extra>")
+                fig_comp_risk.update_traces(mode="lines+markers", line=dict(width=3), hovertemplate="<b>%{fullData.name}</b><br>Âge : %{x} ans<br>Risque : %{y:.2f}%<extra></extra>")
                 fig_comp_risk.update_layout(
                     legend=dict(orientation="h", y=-0.3, x=0.5, xanchor="center"),
                     yaxis=dict(rangemode="tozero")
@@ -152,57 +145,59 @@ with st.container(border=True):
             else:
                 st.warning("Données insuffisantes pour comparer ces secteurs avec cette rigueur statistique.")
 
-# --- 6. HEATMAP ---
-st.subheader("🌡️ Heatmap : Intensité des fermetures par mois (2024)")
+# --- 6. HEATMAP DYNAMIQUE ---
+st.subheader("🌡️ Heatmap : Saisonnalité des fermetures")
 
 with st.container(border=True):
-    st.markdown("Détection de la **saisonnalité sectorielle**.")
+    # 1. Sélectionner uniquement les années COMPLÈTES pour la moyenne
+    from datetime import datetime
+    annee_en_cours = datetime.now().year
+    annees_selectionnees = sorted(df_selection["Date_fermeture_finale"].dt.year.dropna().unique().astype(int))
+    annees_pour_moyenne = [a for a in annees_selectionnees if a < annee_en_cours]
     
-    mois_labels = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"]
+    # Si l'utilisateur n'a sélectionné que 2026, on affiche 2026 brut
+    if not annees_pour_moyenne:
+        df_heatmap_raw = df_selection[df_selection["Date_fermeture_finale"].dt.year == annee_en_cours]
+        diviseur = 1
+        annee_str = "2026 (données brutes)"
+    else:
+        df_heatmap_raw = df_selection[df_selection["Date_fermeture_finale"].dt.year.isin(annees_pour_moyenne)]
+        diviseur = len(annees_pour_moyenne)
+        annee_str = f"moyenne {min(annees_pour_moyenne)}-{max(annees_pour_moyenne)}"
 
-    if top_secteurs_list:
-        df_2024_raw = df_selection[
-            (df_selection["fermeture"] == 1) & 
-            (df_selection["Date_fermeture_finale"].dt.year == 2024) &
-            (df_selection["libelle_section_ape"].isin(top_secteurs_list))
-        ].copy()
+    # 2. Calcul du pivot
+    if not df_heatmap_raw.empty:
 
-        df_2024_raw['libelle_section_ape'] = df_2024_raw['libelle_section_ape'].cat.remove_unused_categories()
+        df_heatmap_raw = df_heatmap_raw[df_heatmap_raw["libelle_section_ape"].astype(str).isin(top_secteurs_list)]
+        
+        df_pivot_heat = (
+            df_heatmap_raw.assign(Mois_num = lambda x: x["Date_fermeture_finale"].dt.month)
+            .groupby(["libelle_section_ape", "Mois_num"], observed=True).size().reset_index(name="Nb")
+            .assign(Nb = lambda x: (x["Nb"] / diviseur).round(1))
+            .pivot(index="libelle_section_ape", columns="Mois_num", values="Nb").fillna(0)
+            .reindex(columns=range(1, 13), fill_value=0)
+        )
 
-        if not df_2024_raw.empty:
-            df_pivot_heat = (
-                df_2024_raw.assign(Mois_num = lambda x: x["Date_fermeture_finale"].dt.month)
-                .groupby(["libelle_section_ape", "Mois_num"], observed=True).size().reset_index(name="Nb")
-                .pivot(index="libelle_section_ape", columns="Mois_num", values="Nb").fillna(0)
-                .reindex(columns=range(1, 13), fill_value=0)
-            )
-
-            fig_heat = px.imshow(
-                df_pivot_heat, 
-                x=mois_labels, 
-                color_continuous_scale="YlOrRd", 
-                text_auto=True, 
-                aspect="auto",
-                labels=dict(x="Mois", y="Secteur", color="Fermetures")
-            )
-            
-            fig_heat.update_traces(
-                hovertemplate="<b>Secteur :</b> %{y}<br><b>Mois :</b> %{x}<br><b>Fermetures :</b> %{z} entités<extra></extra>"
-            )
-
-            fig_heat.update_layout(
-                height=500, 
-                margin=dict(l=200, r=20, t=20, b=20), 
-                coloraxis_showscale=False, 
-                xaxis_title=None, 
-                yaxis_title=None
-            )
-            st.plotly_chart(fig_heat, use_container_width=True)
-
-            with st.chat_message("assistant"):
-                st.markdown("**Analyse :** La heatmap met en évidence les périodes critiques par secteur. Les pics de fermeture peuvent coïncider avec les fins de trimestres civils.")
-        else:
-            st.info("ℹ️ Données 2024 insuffisantes pour générer la Heatmap.")
+        fig_heat = px.imshow(
+            df_pivot_heat, 
+            x=["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"], 
+            color_continuous_scale="YlOrRd", 
+            text_auto=True, 
+            aspect="auto",
+            labels=dict(x="Mois", y="Secteur", color="Moy. Mens.")
+        )
+        
+        fig_heat.update_layout(height=500, margin=dict(l=200, r=20, t=20, b=20), coloraxis_showscale=False)
+        st.plotly_chart(fig_heat, use_container_width=True)
+        
+        # Commentaire dynamique
+        with st.chat_message("assistant"):
+            if len(annees_selectionnees) > 1:
+                st.markdown(f"**Analyse :** Cette heatmap affiche une moyenne mensuelle lissée sur la période sélectionnée. Les zones sombres identifient les pics de saisonnalité récurrents.")
+            else:
+                st.markdown(f"**Analyse :** Cette heatmap présente les données pour **l'année {annees_selectionnees[0]}**. Elle met en lumière les points de friction spécifiques.")
+    else:
+        st.info("Sélectionnez une période contenant des données pour afficher la Heatmap.")
 
 st.divider()
-st.caption("ℹ️ Source : Base SIRENE & Bilans Publics | Focus méthodologique : SAS & SARL.")
+st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
