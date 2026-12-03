@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿# Secrets et variables d'environnement
 .streamlit/secrets.toml
 .env
@@ -26,3 +27,47 @@ venv/
 # Système et éditeurs
 .DS_Store
 Thumbs.db
+=======
+/*
+
+!/src/
+!.gitignore
+!/README.md
+
+# --- Données et Modèles (ETL avec sous-dossiers) ---
+!src/etl/             
+!src/etl/*/            
+!src/etl/**/*.ipynb     
+
+# Formats de données et modèles (partout)
+*.csv
+*.xls
+*.xlsx
+*.parquet
+*.pickle
+*.pkl
+*.h5
+*.joblib
+*.json
+
+# Logs d'expérimentations MLflow
+**/mlruns/
+
+# --- Sécurité et Credentials (CRITIQUE) ---
+
+**/.env
+src/model/credentials.toml
+**/business-risk/.streamlit/
+
+# --- Sorties de scripts / UML ---
+src/uml/*.png
+
+# --- Python & Environnement ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store.git_backup
+
+Business-Plan
+>>>>>>> 7d351dc24df71c239b76a0bd9880d59b13638bb7
