@@ -31,7 +31,7 @@ else:
 
 # --- SIDEBAR : DÉFINITIONS ---
 with st.sidebar:
-    st.header("🔍 Concept")
+    st.header("Le Concept")
     st.markdown("### Définition du Basculement")
     st.write("""
     Un **basculement** est comptabilisé lorsqu'une entreprise :
@@ -41,11 +41,11 @@ with st.sidebar:
     st.caption("Cela permet d'isoler le flux de dégradation futur du stock de risque actuel.")
 
 # --- TITRE PRINCIPAL ---
-st.title("🔮 5. Horizon 2026-2029 : Pilotage de la Résilience Territoriale.")
+st.title("5. Horizon 2026-2029 : Pilotage de la Résilience Territoriale.")
 
 # --- BLOC MÉTHODOLOGIQUE COMPLET ---
 with st.container(border=True):
-    st.markdown("### 📋 Note Méthodologique & Fiabilité")
+    st.markdown("### Note Méthodologique & Fiabilité")
     
     # 1. Partie Technique
     intro_col, stats_col = st.columns([2, 1])
@@ -55,7 +55,7 @@ with st.container(border=True):
         Contrairement à un score statique, ce modèle évalue la dynamique de dégradation temporelle des entreprises.
         """)
         
-        with st.expander("🛠️ Audit du moteur de prédiction"):
+        with st.expander("Audit du moteur de prédiction"):
             st.markdown("""
             **Algorithme :** Gradient Boosting appliqué à l'analyse de survie (NLogLik : 1.36).
             
@@ -72,7 +72,7 @@ with st.container(border=True):
         st.metric("Score NLogLik", nloglik_val, help="Plus ce score est bas, plus la prédiction est précise.")
         
         st.progress(0.85)
-        st.caption("🎯 **Niveau de confiance : Élevé**")
+        st.caption("**Niveau de confiance : Élevé**")
         
         st.write(f"""
         <div style="font-size: 0.8em; color: #94A3B8; border-top: 1px solid #2c4a67; padding-top: 5px;">
@@ -83,19 +83,19 @@ with st.container(border=True):
     st.markdown("---")
 
     # 2. Partie Pédagogique
-    st.markdown("#### ✨ En résumé : comment interpréter ces chiffres ?")
+    st.markdown("#### En résumé : comment interpréter ces chiffres ?")
     col_pedago1, col_pedago2, col_pedago3 = st.columns(3)
 
     with col_pedago1:
-        st.markdown("⏳ **Le Facteur Temps**")
+        st.markdown("**Le Facteur Temps**")
         st.markdown("Le modèle calcule la <b>résistance</b> aux chocs. Plus l'entreprise est jeune, plus son horloge tourne vite.", unsafe_allow_html=True)
 
     with col_pedago2:
-        st.markdown("🌡️ **Le Seuil de 10%**")
+        st.markdown("**Le Seuil de 10%**")
         st.markdown("C'est notre **filtre de basculement**. Toute entreprise dépassant cette probabilité est comptabilisée dans le **Volume** des alertes et impacte directement la carte.", unsafe_allow_html=True)
 
     with col_pedago3:
-        st.markdown("🌊 **L'Effet de Vague**")
+        st.markdown("**L'Effet de Vague**")
         st.markdown("À 2 ou 3 ans, on mesure la <b>vitesse de propagation</b> du risque dans le département.", unsafe_allow_html=True)
 
 st.divider()
@@ -149,7 +149,7 @@ with col_map:
 with col_stats:
     vol_total = map_data['val_metier'].sum()
     st.metric(label_vol, f"{vol_total:,}".replace(',', ' '), delta=label_delta)
-    st.write(f"**🏢 Secteurs les plus impactés (N+{h_val})**")
+    st.write(f"** Secteurs les plus impactés (N+{h_val})**")
     
     secteurs_data = (df_proj.groupby('libelle_section_ape')['is_fragile_curr'].mean() * 100).sort_values(ascending=True).tail(5).reset_index()
     secteurs_data.columns = ['Secteur', 'Taux']
@@ -191,7 +191,7 @@ st.markdown("---")
 # --- 4. TABLES DE DÉTAILS ---
 t1, t2 = st.columns(2)
 with t1:
-    st.write(f"**📍 Focus géographique : {label_vol}**")
+    st.write(f"** Focus géographique : {label_vol}**")
     st.dataframe(
         map_data.sort_values('val_metier', ascending=False).head(5)[['dep_code', 'val_metier', 'Taux_Fragilite']]
         .rename(columns={'dep_code': 'Dept', 'val_metier': 'Volume', 'Taux_Fragilite': '% Fragiles'}), 
@@ -199,15 +199,15 @@ with t1:
     )
 
 with t2:
-    st.write("**🛡️ Zones de Résilience (Sur-performance)**")
+    st.write("** Zones de Résilience (Sur-performance)**")
     st.dataframe(
         map_data.sort_values('Indice', ascending=True).head(5)[['dep_code', 'Taux_Fragilite', 'Indice']]
         .rename(columns={'dep_code': 'Dept', 'Taux_Fragilite': '% Fragiles', 'Indice': 'Indice (Moy=100)'}), 
         use_container_width=True, hide_index=True
     )
 
-with st.expander("⚖️ Note sur l'interprétation"):
+with st.expander(" Note sur l'interprétation"):
     st.markdown(f"Ce diagnostic à N+{h_val} identifie les zones de fragilité atypique par rapport à la moyenne nationale du moment.")
 
 st.divider()
-st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
+st.caption("Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")

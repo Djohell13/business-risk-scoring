@@ -62,7 +62,7 @@ def check_space(space_id, token):
 # --- 3. INITIALISATION CENTRALISÉE ---
 if 'initialized' not in st.session_state:
 
-    with st.spinner("🔮 Chargement des dernières données..."):
+    with st.spinner("Chargement des dernières données..."):
         hf_token = os.environ.get("HF_TOKEN") or st.secrets.get("HF_TOKEN")
         
         # 1. Status APIs
@@ -109,42 +109,40 @@ with st.container(border=True):
         if st.session_state.get('user_photo'):
             st.image(st.session_state['user_photo'], use_container_width=True)
         st.markdown("### Joël TERMONDJIAN")
-        st.caption("🚀 Expert Banque & Data Analyst")
+        st.caption("Data Analyst et Expert Bancaire")
         
     with c2:
-        st.markdown("<h1 class='main-title'>🛡️ Projet Égide</h1>", unsafe_allow_html=True)
+        st.markdown("<h1 class='main-title'>Le Projet ÉGIDE : l'analyse au service des entreprises</h1>", unsafe_allow_html=True)
         st.markdown("""
             <p class='intro-text'>
-            Carnet de santé prédictif pour l'entreprise. 
-            L'intelligence artificielle analyse les indicateurs structurels pour établir un diagnostic des besoins 
-            nécessaires à 1, 2 et 3 ans afin de garantir une croissance pérenne.
+            Est-ce que les données de plus de 6 millions d'etreprises peuvent nous aider à mieux comprendre les facteurs de résilience et de fermeture ?
+            Des tendances historiques, sectorielles et structurelles ont été identifiées et ce projet à pour but de les soutenir tout au long de leur vie.
             </p>
             """, unsafe_allow_html=True)
         
-        st.markdown("#### 🎯 Ambitions : Planification des leviers de soutien")
+        st.markdown("#### L'Ambition est de pouvoir faciliter les décisions des différents acteurs :")
         a1, a2 = st.columns(2)
         with a1:
             st.markdown("""
-            - **Anticipation de Trésorerie :** Identifier les cycles nécessitant un renforcement des lignes de court terme (indice de besoin financier).
-            - **Soutien Social & Fiscal :** Planifier les moments clés pour solliciter des dispositifs d'aide ou d'étalement (ex: URSSAF).
+            - **Anticipation de Trésorerie**
+            - **Soutien Social & Fiscal**
             """)
         with a2:
             st.markdown("""
-            - **Conseil Stratégique :** Apporter aux experts-comptables une vision prospective pour un accompagnement adapté et cadencé.
-            - **Facilitation d'Investissement :** Détecter les fenêtres d'opportunité pour le financement d'actifs et l'accès aux aides publiques.
+            - **Conseil Stratégique**
+            - **Facilitation d'Investissement**
             """)
         st.write("") 
         
         p1, p2, p3 = st.columns(3)
-        p1.info("**🏦 Banques**\n\nPasser d'une analyse de risque à une approche de conseil en financement proactif.")
-        p2.success("**📊 Experts-comptables**\n\nÉtablir une feuille de route stratégique basée sur les besoins réels de l'entreprise.")
-        p3.warning("**🏛️ Institutions**\n\nPiloter la vitalité du tissu local en ciblant les leviers de soutien.")
+        p1.info("**Pour les Banques :**\n\nPasser d'une analyse de risque à une approche de conseil en financement proactif.")
+        p2.success("**Pour les Experts-comptables :**\n\nÉtablir une feuille de route stratégique basée sur les besoins réels de l'entreprise.")
+        p3.warning("**Pour les Institutions :**\n\nPiloter la vitalité du tissu local en ciblant les leviers de soutien.")
 
 st.divider()
 
 # --- 6. VISION STRATÉGIQUE ---
-st.markdown("### 🎯 Ma Vision de l'Analyse")
-st.write("L'analyse ne se limite pas aux chiffres, elle décrypte l'ADN profond de l'entreprise.")
+st.markdown("### Les points clés de mon analyse :")
 st.write("")
 
 v1, v2, v3, v4 = st.columns(4)
@@ -152,10 +150,10 @@ v1, v2, v3, v4 = st.columns(4)
 def render_pilier(titre, valeur, desc):
     st.markdown(f"""<div class="card-pilier"><div class="card-title">{titre}</div><div class="card-value">{valeur}</div><div class="card-desc">{desc}</div></div>""", unsafe_allow_html=True)
 
-with v1: render_pilier("⏳ MATURITÉ", "Survie critique", "Analyse des cycles de vie post-création.")
-with v2: render_pilier("🏭 SECTEURS", "Tensions Métiers", "Identification des risques systémiques.")
-with v3: render_pilier("⚖️ STRUCTURE", "Résilience", "Impact de la forme juridique et des effectifs.")
-with v4: render_pilier("📍 TERRITOIRE", "Effet Cluster", "Dynamiques de l'écosystème local.")
+with v1: render_pilier("LA MATURITÉ", "Survie critique", "Analyse des cycles de vie post-création.")
+with v2: render_pilier("LES SECTEURS", "Tensions Métiers", "Identification des risques systémiques.")
+with v3: render_pilier("LA STRUCTURE", "Résilience", "Impact de la forme juridique et des effectifs.")
+with v4: render_pilier("LE TERRITOIRE", "Effet Cluster", "Dynamiques de l'écosystème local.")
 
 st.write("")
 st.info("""**En bref :** Cette méthode combine analyse sectorielle et indicateurs structurels pour une vision préventive du risque. L'objectif est de comprendre la mécanique de l'entreprise pour mieux protéger son avenir.""")

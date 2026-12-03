@@ -68,9 +68,9 @@ df_fermes_only = df_selection[df_selection["fermeture"] == 1].copy()
 top_secteurs_list = df_fermes_only['libelle_section_ape'].value_counts().head(10).index.astype(str).tolist()
 
 # --- 4. TITRE ET TOP SECTEURS ---
-st.title("📊 2. Les Secteurs d'Activité")
+st.title("2. Les Secteurs d'Activité")
 
-st.subheader("🏭 Les 10 secteurs les plus exposés selon votre sélection")
+st.subheader("Les 10 secteurs les plus exposés selon votre périmètre géographique et temporel (choisissez un département et une période dans la barre latérale).")
 
 with st.container(border=True):
 
@@ -98,12 +98,12 @@ with st.container(border=True):
 
         top_secteur_nom = str(top_ape.iloc[0]["libelle_section_ape"])
         with st.chat_message("assistant"):
-            st.write(f"**Analyse :** Le secteur **{top_secteur_nom}** concentre le plus grand volume de cessations. Cette donnée doit être pondérée par la densité totale d'entreprises dans ce secteur.")
+            st.write(f"**Analyse :** Le secteur {top_secteur_nom} concentre le plus grand volume de cessations. Cette donnée doit être pondérée par la densité totale d'entreprises dans ce secteur.")
     else:
         st.info("Aucune fermeture enregistrée sur ce périmètre.")
 
 # --- 5. COMPARATIF DU RISQUE ---
-st.subheader("⚖️ Comparatif du risque de fermeture")
+st.subheader("Comparez les risques entre les secteurs :")
 
 with st.container(border=True):
     st.markdown("Visualisez la **probabilité statistique** de fermeture selon l'âge pour chaque secteur sélectionné.")
@@ -146,7 +146,7 @@ with st.container(border=True):
                 st.warning("Données insuffisantes pour comparer ces secteurs avec cette rigueur statistique.")
 
 # --- 6. HEATMAP DYNAMIQUE ---
-st.subheader("🌡️ Heatmap : Saisonnalité des fermetures")
+st.subheader("Les fermetures dépendent-elles de la saisonnalité ?")
 
 with st.container(border=True):
     # 1. Sélectionner uniquement les années COMPLÈTES pour la moyenne
@@ -193,11 +193,11 @@ with st.container(border=True):
         # Commentaire dynamique
         with st.chat_message("assistant"):
             if len(annees_selectionnees) > 1:
-                st.markdown(f"**Analyse :** Cette heatmap affiche une moyenne mensuelle lissée sur la période sélectionnée. Les zones sombres identifient les pics de saisonnalité récurrents.")
+                st.markdown(f"**Analyse :** Ce graphique aussi appelé \"heatmap\" affiche une moyenne mensuelle lissée sur la période sélectionnée. Les zones sombres identifient les pics de saisonnalité récurrents.")
             else:
-                st.markdown(f"**Analyse :** Cette heatmap présente les données pour **l'année {annees_selectionnees[0]}**. Elle met en lumière les points de friction spécifiques.")
+                st.markdown(f"**Analyse :** Ce graphique aussi appelé \"heatmap\" présente les données pour **l'année {annees_selectionnees[0]}**. Elle met en lumière les points de friction spécifiques.")
     else:
         st.info("Sélectionnez une période contenant des données pour afficher la Heatmap.")
 
 st.divider()
-st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
+st.caption("Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")

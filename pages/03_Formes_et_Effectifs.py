@@ -48,13 +48,13 @@ with st.sidebar:
     st.metric("Périmètre", f"{len(df_selection):,}".replace(',', ' '))
 
 # --- 3. TITRE ---
-st.title("📊 3. Formes Juridiques et Effectifs")
+st.title("3. Les Formes Juridiques et les Effectifs")
 annees_presentes = sorted(df_selection["Date_fermeture_finale"].dt.year.dropna().unique().astype(int))
 if annees_presentes:
     st.caption(f"Analyse sur la période : {min(annees_presentes)} - {max(annees_presentes)}")
 
 # --- PARTIE 1 : FORMES JURIDIQUES ---
-st.subheader("⚖️ Répartition par forme juridique (SARL vs SAS)")
+st.subheader("Répartition par forme juridique (SARL vs SAS)")
 
 with st.container(border=True):
     df_statuts = df_selection.copy()
@@ -88,7 +88,7 @@ with st.container(border=True):
 
 # --- PARTIE 2 : EFFECTIFS ---
 
-st.subheader("👥 Impact selon la taille de l'entreprise")
+st.subheader("Est-ce que la taille de l'Entreprise joue un rôle dans la fermeture ?")
 
 with st.container(border=True):
     tranche_labels = {
@@ -145,4 +145,4 @@ with st.container(border=True):
             st.write(f"**Focus TPE :** Les structures de très petite taille (moins de 3 salariés) représentent **{part_tpe:.1f}%** des radiations observées sur la période.")
 
 st.divider()
-st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
+st.caption("Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")

@@ -51,8 +51,8 @@ annee_max = df_stats["Date_fermeture_finale"].dt.year.max()
 nb_annees = max(1, (annee_max - annee_min + 1)) if not pd.isna(annee_min) else 1
 
 # --- TITRE ---
-st.title("🗺️ 4. Analyse Territoriale")
-st.markdown("Analyse comparative des dynamiques de fermeture et de la maturité des tissus économiques par département.")
+st.title("4. L'Analyse Territoriale : la géographie de la fermeture d'entreprises")
+# st.markdown("Analyse comparative des dynamiques de fermeture et de la maturité des tissus économiques par département.")
 
 # --- CARTE 1 ---
 df_dept_stats = df_stats.groupby("dept_code").agg(taux_brut=("fermeture", "mean")).reset_index()
@@ -60,7 +60,7 @@ df_dept_stats["taux_pct"] = ((df_dept_stats["taux_brut"] * 100) / nb_annees).rou
 moy_nat_annuelle = ((df_stats["fermeture"].mean() * 100) / nb_annees)
 vmin, vmax = df_dept_stats["taux_pct"].quantile(0.05), df_dept_stats["taux_pct"].quantile(0.95)
 
-st.subheader("📍 Indice de Fermeture annuelle par département")
+st.subheader("Dans quel secteur vous situez-vous par rapport à la moyenne nationale ?")
 with st.container(border=True):
     st.markdown(f"**Moyenne Nationale : {moy_nat_annuelle:.2f}%**")
     if geojson_france:
@@ -74,7 +74,7 @@ with st.container(border=True):
 
 # --- ANALYSE DES DISPARITÉS ---
 with st.chat_message("assistant"):
-    st.markdown("### 🔍 Analyse de l'écart à la moyenne")
+    st.markdown("### Analyse de l'écart à la moyenne")
     col_stable, col_fragile = st.columns(2)
     df_metro = df_dept_stats[df_dept_stats["dept_code"].str.len() <= 2].copy()
     with col_stable:
@@ -87,7 +87,7 @@ with st.chat_message("assistant"):
             st.markdown(f"**{i}er : Dept {r['dept_code']}** : :red[{r['taux_pct']}%]")
 
 # --- 4. ZOOM MAPBOX DÉTAILLÉ ---
-st.subheader("🎯 Explorateur de proximité")
+st.subheader("Et si on explorait au plus près de chez vous ? Choisissez votre département, le secteur d'activité et découvrez la répartition des entreprises par âge et effectif.")
 
 with st.container(border=True):
     c1, c2, c3 = st.columns(3)
@@ -143,4 +143,4 @@ with st.container(border=True):
         st.warning("⚠️ Aucune donnée disponible pour cette sélection.")
 
 st.divider()
-st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
+st.caption("Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")

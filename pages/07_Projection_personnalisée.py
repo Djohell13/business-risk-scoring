@@ -12,7 +12,7 @@ if "set_page_config" not in st.session_state:
 API_URL = "https://djohell-api-business-risk.hf.space/predict"
 
 def render_simulation_page():
-    st.title("7. 🧪 Projection Personnalisée de Résilience")
+    st.title("7. Projection Personnalisée de Résilience")
     st.markdown("""
     Saisissez les caractéristiques d'une structure pour interroger le moteur d'apprentissage et obtenir une analyse de survie sur-mesure.
     """)
@@ -56,7 +56,7 @@ def render_simulation_page():
         with st.form("simulation_form"):
             col1, col2 = st.columns(2)
             with col1:
-                st.subheader("🏢 Identité & Taille")
+                st.subheader("Identité & Taille")
                 age = st.slider("Âge de l'entreprise (années)", 0.0, 8.0, 0.0, 0.5)
                 effectif = st.selectbox("Tranche d'effectif", 
                                        options=[0, 1, 2, 3, 11, 12], 
@@ -67,7 +67,7 @@ def render_simulation_page():
                                     format_func=lambda x: "Oui (Économie Sociale)" if x == 1 else "Non")
 
             with col2:
-                st.subheader("📍 Localisation & Secteur")
+                st.subheader("Localisation & Secteur")
                 dep_choisi = st.selectbox("Département", options=liste_deps, 
                                         index=liste_deps.index("13") if "13" in liste_deps else 0)
                 ape_label = st.selectbox("Secteur d'activité (APE)", options=liste_labels_ape)
@@ -75,7 +75,7 @@ def render_simulation_page():
                 juridique = st.selectbox("Forme Juridique", options=["5499", "5710"], 
                                        format_func=lambda x: "SARL / EURL" if x == "5499" else "SAS / SASU")
 
-            submit = st.form_submit_button("Lancer le diagnostic prédictif 🚀", use_container_width=True)
+            submit = st.form_submit_button("Lancer le diagnostic prédictif !", use_container_width=True)
 
     # --- 4. TRAITEMENT ET AFFICHAGE DES RÉSULTATS ---
     if submit:
@@ -154,7 +154,7 @@ def render_simulation_page():
 
     # --- 5. MENTION LÉGALE (DISCLAIMER) ---
     st.markdown("---")
-    with st.expander("⚖️ Mentions légales et limites de responsabilité", expanded=False):
+    with st.expander("Mentions légales et limites de responsabilité", expanded=False):
         st.caption("""
         **Avertissement important :** Ce simulateur est un outil pédagogique basé sur un modèle d'intelligence artificielle entraîné sur des données historiques. 
         

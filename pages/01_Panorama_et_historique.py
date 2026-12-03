@@ -38,15 +38,13 @@ with st.sidebar:
     st.markdown("---")
     st.caption(f"🌍 **Base analysée :** {len(df_selection):,} établissements")
 
-st.title("📊 1. Historique")
+st.title("1. Tendances des fermetures sur les 3 dernières années :")
 
 # --- 3. GRAPHIQUES ---
 
 # Graphique 1 : Dynamique mensuelle (Focus 2023+)
 
-st.subheader("📅 Tendances mensuelles des fermetures depuis 2023")
-
-st.write(f"Dernière mise à jour INSEE : {st.session_state['df']['Date_fermeture_finale'].max()}")
+st.write(f"Dernière mise à jour INSEE : {st.session_state['df']['Date_fermeture_finale'].max():%d/%m/%Y}, survolez les graphiques pour plus de détails.")
 
 with st.container(border=True):
 
@@ -154,14 +152,14 @@ age_2025 = get_age_moyen(df_selection, 1)
 
 
 # --- AFFICHAGE DES KPI ---
-st.subheader("📊 Evolution du taux de fermeture et de l'âge.")
+st.subheader("Les 3 dernières années ont-elles été plus dures pour nos Entreprises ? Voici un comparatif des taux de fermeture ainsi que les âges moyens à la cessation :")
 
 with st.container(border=True):
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Taux Historique", f"{taux_hist:.2f}%")
-    c2.metric("Taux (3 ans)", f"{taux_3ans:.2f}%", delta=f"{taux_3ans-taux_hist:+.2f}%", delta_color="inverse")
-    c3.metric("Taux (2 ans)", f"{taux_2ans:.2f}%", delta=f"{taux_2ans-taux_hist:+.2f}%", delta_color="inverse")
-    c4.metric("Taux 2025", f"{taux_2025:.2f}%", delta=f"{taux_2025-taux_hist:+.2f}%", delta_color="inverse")
+    c2.metric("Taux sur 3 ans", f"{taux_3ans:.2f}%", delta=f"{taux_3ans-taux_hist:+.2f}%", delta_color="inverse")
+    c3.metric("Taux sur 2 ans", f"{taux_2ans:.2f}%", delta=f"{taux_2ans-taux_hist:+.2f}%", delta_color="inverse")
+    c4.metric("Taux en 2025", f"{taux_2025:.2f}%", delta=f"{taux_2025-taux_hist:+.2f}%", delta_color="inverse")
     
     st.markdown("---")
     a1, a2, a3, a4 = st.columns(4)
@@ -181,21 +179,21 @@ def format_date_fr(date_obj):
     ]
     return f"{date_obj.day} {mois_fr[date_obj.month]} {date_obj.year}"
 
-# --- 3. NOTE TECHNIQUE ---
-with st.expander("📝 Note sur la saisonnalité et les données"):
-    st.markdown(f"""
-    * L'année **2025** est présentée dans son intégralité.
-    * Les données pour l'année en cours (**2026**) sont consolidées jusqu'au **{format_date_fr(last_date)}**.
-    * Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.
-    """)
+# # --- 3. NOTE TECHNIQUE ---
+# with st.expander("📝 Note sur la saisonnalité et les données"):
+#     st.markdown(f"""
+#     * L'année **2025** est présentée dans son intégralité.
+#     * Les données pour l'année en cours (**2026**) sont consolidées jusqu'au **{format_date_fr(last_date)}**.
+#     * Les pics de fin d'année restent structurellement liés aux clôtures comptables et régularisations administratives.
+#     """)
 
 # Graphique 2 : Âge (Volume) -> LIMITÉ À 50 ANS
 
-st.subheader("🕰️ Analyse de la pérennité")
+st.subheader("La courbe des durées de vie : le pic des 3 ans est bien là")
 
 with st.container(border=True):
     st.markdown("""
-    Cette analyse compare l'âge des sociétés **actuellement en activité** avec l'âge qu'avaient les sociétés **disparues** au moment de leur fermeture. 
+    Comparons les âges des sociétés actives à ceux qu'avaient celles qui ont été fermées : 
     """)
     
     df_plot = df_selection.assign(
@@ -236,26 +234,26 @@ with st.container(border=True):
     with st.chat_message("assistant"):
         st.markdown(f"""
         **Analyse :** On observe un **pic de sinistralité** entre 2 et 5 ans, phase charnière dite de la 'vallée de la mort'. 
-        L'âge moyen ({age_moyen:.1f} ans) souligne une **fragilité structurelle précoce** et une difficulty à pérenniser les structures au-delà du premier cycle de croissance.
+        L'âge moyen ({age_moyen:.1f} ans) souligne une **fragilité structurelle précoce** et une difficulté à pérenniser les structures au-delà du premier cycle de croissance.
         """)
 
 with st.container(border=True):
     col_a, col_b = st.columns([1, 1], gap="large")
 
     with col_a:
-        st.markdown("#### 🛠️ Cadre Technique")
+        st.markdown("#### Le Cadre Technique")
         st.info("""
-        * 🏛️ **Structures :** Focus sur les **SAS & SARL**.
-        * 📂 **Source :** Données Insee / Bilans INPI.
-        * 🌍 **Géo :** France Métropolitaine & DOM.
+        * **Structures :** Focus sur les **SAS & SARL**.
+        * **Source :** Données Insee / Bilans INPI.
+        * **Géo :** France Métropolitaine & DOM.
         """)
 
     with col_b:
-        st.markdown("#### 💡 Vision Métier")
+        st.markdown("#### Vision Métier")
         st.success("""
-        * 🎯 **Données qualifiées :** Base contrôlée (Pappers/INSEE).
-        * ⚖️ **Rigueur :** Historique consolidé depuis **1975**.
-        * 📉 **Sémantique :** Étude des conditions de fermeture.
+        * **Données qualifiées :** Base contrôlée (Pappers/INSEE).
+        * **Rigueur :** Historique consolidé depuis **1975**.
+        * **Sémantique :** Étude des conditions de fermeture.
         """)
 
-st.caption("ℹ️ Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")
+st.caption("Source : Base SIRENE & Infogreffe | Focus méthodologique : SAS & SARL.")

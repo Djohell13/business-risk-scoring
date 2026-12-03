@@ -20,7 +20,7 @@ mapping = {
 df_preds = df_preds.rename(columns=mapping)
 
 # --- TITRE ---
-st.title("⚙️ 6. Infrastructure & Ingénierie des Données")
+st.title("6. Infrastructure & Ingénierie des Données")
 st.markdown("""
 Analyse de la chaîne de valeur : du signal brut à la prédiction affinée. 
 Cette page détaille la rigueur méthodologique appliquée pour garantir la fiabilité du score **Bouclier**.
@@ -29,7 +29,7 @@ Cette page détaille la rigueur méthodologique appliquée pour garantir la fiab
 st.divider()
 
 # --- SECTION 1 : LE PIPELINE DE DONNÉES ---
-st.subheader("🚀 Le Pipeline d'Ingénierie")
+st.subheader("Le Pipeline d'Ingénierie")
 
 # Calculs dynamiques
 total_brut = len(df_preds)
@@ -40,25 +40,25 @@ nb_ess = len(df_preds[df_preds['ess_val'] == 1])
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    st.markdown("### 📥 1. Acquisition")
+    st.markdown("### 1. Acquisition")
     st.write("**Source :** Flux SIRENE (Insee).")
     st.write(f"**Volume Brut :** {total_brut:,}".replace(',', ' '), " sociétés analysées.")
     st.caption("Récupération en temps réel des créations, modifications et radiations.")
 
 with col2:
-    st.markdown("### 🔍 2. Filtrage")
+    st.markdown("### 2. Filtrage")
     st.write(f"**Population cible :** {nb_vivantes:,}".replace(',', ' '), " entités.")
     st.write("**Critères :** SAS & SARL.")
     st.caption("Focus sur le segment le plus dynamique et le plus exposé du tissu français.")
 
 with col3:
-    st.markdown("### 🧹 3. Raffinement")
+    st.markdown("### 3. Raffinement")
     st.write("**Nettoyage :** Imputation des données manquantes.")
     st.write(f"**Spécificité :** {nb_ess:,}".replace(',', ' '), " acteurs de l'ESS intégrés.")
     st.caption("Traitement des valeurs aberrantes et normalisation sectorielle.")
 
 with col4:
-    st.markdown("### 🧪 4. Validation")
+    st.markdown("### 4. Validation")
     st.write("**Cross-check :** Pappers.")
     st.write(f"**Qualité :** {nb_fermees:,}".replace(',', ' '), " signaux validés.")
     st.caption("Vérification de la véracité des signaux de fermeture.")
@@ -66,7 +66,7 @@ with col4:
 st.divider()
 
 # --- SECTION 2 : ARCHITECTURE DU MODÈLE ---
-st.subheader("🧠 Intelligence Prédictive")
+st.subheader("Intelligence Prédictive")
 
 left_col, right_col = st.columns([1.5, 1])
 
@@ -85,11 +85,11 @@ with left_col:
         - **Horizon cible :** Dynamique temporelle à 1, 2 et 3 ans.
         """)
         
-        st.info("💡 **Pourquoi l'AFT ?** Cela permet de prédire non seulement le risque, mais surtout l'échéance du risque (1, 2 ou 3 ans).")
+        st.info("**Pourquoi l'AFT ?** Cela permet de prédire non seulement le risque, mais surtout l'échéance du risque (1, 2 ou 3 ans).")
 
 with right_col:
     with st.container(border=True):
-        st.markdown("#### 📊 État du Périmètre Étudié")
+        st.markdown("#### État du Périmètre Étudié")
         
         # Calcul du ratio réel d'établissements actifs
         ratio = nb_vivantes / total_brut if total_brut > 0 else 0
@@ -106,7 +106,7 @@ with right_col:
 st.divider()
 
 # --- SECTION 3 : EXPLORATORY DATA ANALYSIS (EDA) ---
-st.subheader("📊 Analyse Exploratoire (EDA)")
+st.subheader("Analyse Exploratoire (EDA)")
 st.write("""
 Avant la mise en production, chaque variable a subi un audit statistique complet pour isoler 
 les corrélations réelles des faux signaux (biais géographiques ou saisonniers).
@@ -123,4 +123,4 @@ eda3.metric("Effectifs", "Signaux Faibles", "RH")
 eda4.metric("Juridique", "Gouvernance", "Pérennité")
 
 st.divider()
-st.caption("ℹ️ Méthodologie certifiée interne - Mise à jour des modèles : Mars 2026")
+st.caption("Méthodologie certifiée interne - Mise à jour des modèles : Mars 2026")
